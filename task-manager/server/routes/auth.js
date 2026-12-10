@@ -1,0 +1,195 @@
+
+import express from 'express'
+import bcrypt from 'bcrypt'
+import crypto from 'node:crypto'
+import { requireAuth } from '../middleware/auth.js'
+import { createSession } from '../lib/session.js'
+import prisma from '../lib/prisma.js'
+
+const router = express.Router()
+
+router.post('/register', async (req, res) => {
+    try {
+        const { name, email, password } = req.body
+
+        // 1. Validate required fields
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Name, email and password are required.'
+            })
+        }
+
+        // 2. Normalize input
+        const normalizedName = name.trim()
+        const normalizedEmail = email.trim().toLowerCase()
+
+        if (!normalizedName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Please provide a valid name and email.'
+            })
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must be at least 8 characters.'
+            })
+        }
+
+        // 3. Check for existing user
+        const existingUser = await prisma.user.findUnique({
+            where: {
+                email: normalizedEmail
+            }
+        })
+
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: 'An account with this email already exists.'
+            })
+        }
+
+        // 4. Hash password
+        const passwordHash = await bcrypt.hash(password, 12)
+
+        // 5. Create user
+        const user = await prisma.user.create({
+            data: {
+                name: normalizedName,
+                email: normalizedEmail,
+                passwordHash
+            },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                createdAt: true
+            }
+        })
+
+        // 6. Send safe response
+        return res.status(201).json({
+            success: true,
+            message: 'Account created successfully!',
+            user
+        })
+
+    } catch (error) {
+        console.error('Registration error:', error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong during registration.'
+        })
+    }
+})
+
+// POST /api/auth/login
+router.post('/login', async (req, res) => {
+    try {
+        const { email, password } = req.body
+
+        // 1. Validate input
+        if (!email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email and password are required.'
+            })
+        }
+
+        // 2. Normalize email
+        const normalizedEmail = email.trim().toLowerCase()
+
+        // 3. Find user
+        const user = await prisma.user.findUnique({
+            where: {
+                email: normalizedEmail
+            }
+        })
+
+        // 4. Verify password
+        if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid email or password.'
+            })
+        }
+
+        // 5. Create session
+        const session = await createSession(user.id)
+
+        // 6. Set HTTP-only cookie
+        res.cookie('session', session.token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            expires: session.expiresAt,
+            path: '/'
+        })
+
+        // 7. Return safe user data
+        return res.status(200).json({
+            success: true,
+            message: 'Login successful!',
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email
+            }
+        })
+
+    } catch (error) {
+        console.error('Login error:', error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong during login.'
+        })
+    }
+})
+// GET /api/auth/me
+router.get('/me', requireAuth, (req, res) => {
+    return res.status(200).json({
+        success: true,
+        user: req.user
+    })
+})
+// POST /api/auth/logout
+router.post('/logout', requireAuth, async (req, res) => {
+    try {
+        const token = req.cookies.session
+
+        const tokenHash = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex')
+
+        await prisma.session.delete({
+            where: { tokenHash }
+        })
+
+        res.clearCookie('session', {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            path: '/'
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: 'Logout successful!'
+        })
+    } catch (error) {
+        console.error('Logout error:', error)
+
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong during logout.'
+        })
+    }
+})
+
+export default router
