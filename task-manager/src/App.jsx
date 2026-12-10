@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import Dashboard from './Dashboard'
 import { useAuth } from './context/AuthContext'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -36,8 +37,14 @@ function App() {
       />
 
       <main className="main-content">
-        <h1>Welcome, {user.name}!</h1>
-        <p>You are viewing the {activePage} page.</p>
+        {activePage === 'dashboard' || activePage === 'tasks' ? (
+          <Dashboard />
+        ) : (
+          <div>
+            <h1>{activePage}</h1>
+            <p>This page is coming soon.</p>
+          </div>
+        )}
       </main>
     </div>
   )

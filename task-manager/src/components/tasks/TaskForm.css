@@ -1,0 +1,51 @@
+.task-form-heading {
+    margin-bottom: 24px;
+}
+
+.task-form-heading h2 {
+    margin-bottom: 6px;
+}
+
+.task-form-heading p {
+    color: #6b7280;
+    font-size: 13px;
+    margin: 0;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 17px;
+}
+
+.form-group label {
+    color: #374151;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    margin-bottom: 0;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.form-hint {
+    color: #6b7280;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
