@@ -37,59 +37,116 @@
     background: #4338ca;
 }
 
+
+/* Modal background */
 .modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 1000;
-    background: rgba(15, 23, 42, 0.55);
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 20px;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(17, 24, 39, 0.62);
+    backdrop-filter: blur(6px);
+    animation: overlayFade 0.2s ease;
 }
 
+/* Modal container */
 .task-modal {
     position: relative;
     width: 100%;
-    max-width: 600px;
-    max-height: 90vh;
+    max-width: 560px;
+    max-height: 88vh;
     overflow-y: auto;
-    background: white;
-    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
     padding: 12px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.22);
+    animation: modalEnter 0.25s ease;
 }
 
+/* Close button */
 .modal-close {
     position: absolute;
-    top: 14px;
-    right: 18px;
-    z-index: 2;
-    border: none;
-    background: transparent;
+    top: 20px;
+    right: 22px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #f9fafb;
     color: #6b7280;
-    font-size: 28px;
+    font-size: 22px;
+    line-height: 1;
     cursor: pointer;
+    transition: all 0.2s ease;
 }
 
 .modal-close:hover {
+    background: #f3f4f6;
     color: #111827;
+    border-color: #d1d5db;
+    transform: rotate(90deg);
 }
 
+/* Form inside modal */
 .task-modal .task-form {
-    margin: 0;
     max-width: none;
+    margin: 0;
+    padding: 28px;
     border: none;
+    border-radius: 14px;
     box-shadow: none;
 }
 
-@media (max-width: 600px) {
-    .dashboard-header {
-        align-items: flex-start;
-        flex-direction: column;
+/* Animations */
+@keyframes overlayFade {
+    from {
+        opacity: 0;
     }
 
-    .create-task-button {
-        width: 100%;
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalEnter {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@media (max-width: 600px) {
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .task-modal {
+        max-height: 92vh;
+        border-radius: 16px;
+    }
+
+    .task-modal .task-form {
+        padding: 20px 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .modal-overlay,
+    .task-modal {
+        animation: none;
     }
 }

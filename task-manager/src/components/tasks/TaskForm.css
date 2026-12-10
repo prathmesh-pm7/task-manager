@@ -49,3 +49,125 @@
         gap: 0;
     }
 }
+
+/* Form heading */
+.task-form-heading {
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #f0f0f3;
+}
+
+.task-form-heading h2 {
+    color: #111827;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+    margin-bottom: 7px;
+}
+
+.task-form-heading p {
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+/* Input groups */
+.form-group {
+    gap: 9px;
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    color: #374151;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    min-height: 44px;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fafafa;
+    font-size: 13px;
+    transition: all 0.2s ease;
+}
+
+.form-group textarea {
+    min-height: 100px;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    background: #ffffff;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.10);
+}
+
+/* Two-column fields */
+.form-row {
+    gap: 18px;
+}
+
+/* Submit button */
+.task-form button[type="submit"] {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 5px;
+    border-radius: 10px;
+    background: #4f46e5;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.18);
+}
+
+.task-form button[type="submit"]:hover:not(:disabled) {
+    background: #4338ca;
+    box-shadow: 0 6px 15px rgba(79, 70, 229, 0.25);
+}
+
+.task-form button[type="submit"]:active:not(:disabled) {
+    transform: scale(0.99);
+}
+
+/* Fix input text visibility */
+.task-form input,
+.task-form textarea,
+.task-form select {
+    color: #111827 !important;
+    background-color: #ffffff !important;
+    -webkit-text-fill-color: #111827;
+    caret-color: #4f46e5;
+}
+
+/* Placeholder text */
+.task-form input::placeholder,
+.task-form textarea::placeholder {
+    color: #9ca3af !important;
+    -webkit-text-fill-color: #9ca3af;
+    opacity: 1;
+}
+
+/* Dropdown options */
+.task-form select option {
+    color: #111827;
+    background-color: #ffffff;
+}
+
+/* Text while typing or selecting */
+.task-form input:focus,
+.task-form textarea:focus,
+.task-form select:focus {
+    color: #111827 !important;
+    background-color: #ffffff !important;
+    -webkit-text-fill-color: #111827;
+    border-color: #6366f1;
+}
+
+/* Labels */
+.task-form label {
+    color: #374151 !important;
+}
