@@ -1,4 +1,4 @@
-
+import ProjectsPage from './components/projects/ProjectsPage'
 import { useState } from 'react'
 import Dashboard from './Dashboard'
 import { useAuth } from './context/AuthContext'
@@ -41,12 +41,19 @@ function App() {
           <Dashboard />
         ) : (
           <div>
-            <h1>{activePage}</h1>
-            <p>This page is coming soon.</p>
+            {activePage === 'projects' ? (
+              <ProjectsPage />
+            ) : (
+              <>
+                <h1>{activePage}</h1>
+                <p>This page is coming soon.</p>
+              </>
+            )}
           </div>
-        )}
-      </main>
-    </div>
+        )
+        }
+      </main >
+    </div >
   )
 }
 
