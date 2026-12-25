@@ -38,7 +38,7 @@ function App() {
 
       <main className="main-content">
         {activePage === 'dashboard' || activePage === 'tasks' ? (
-          <Dashboard />
+          <Dashboard showStats={activePage === 'dashboard'} />
         ) : (
           <div>
             {activePage === 'projects' ? (
