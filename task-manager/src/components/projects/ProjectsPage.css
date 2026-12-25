@@ -115,3 +115,46 @@
     color: #9295aa;
     font-size: 10px;
 }
+
+
+.project-form-actions,
+.project-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.project-card-actions {
+    margin-top: 12px;
+}
+
+.project-card-actions button,
+.project-form-actions button {
+    padding: 8px 11px;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 7px;
+    color: #e5e7eb;
+    background: rgba(255,255,255,0.07);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.project-card-actions button:hover,
+.project-form-actions button:hover { background: rgba(255,255,255,0.13); }
+
+.project-card-actions .project-remove-button {
+    color: #fca5a5;
+    border-color: rgba(248,113,113,0.22);
+}
+
+.project-form-actions button:first-child {
+    border: 0;
+    color: white;
+    background: #4f46e5;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.project-form-actions .project-cancel-button {
+    background: transparent;
+}
