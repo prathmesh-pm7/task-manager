@@ -114,4 +114,110 @@ router.get('/:id', requireAuth, async (req, res) => {
         })
     }
 })
+// PUT /api/projects/:id
+router.put('/:id', requireAuth, async (req, res) => {
+    try {
+        const { id } = req.params
+        const { name, description } = req.body
+
+        const existingProject = await prisma.project.findFirst({
+            where: { id, userId: req.user.id }
+        })
+
+        if (!existingProject) {
+            return res.status(404).json({
+                success: false,
+                message: 'Project not found.'
+            })
+        }
+
+        const data = {}
+
+        if (name !== undefined) {
+            if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Project name must contain between 1 and 100 characters.'
+                })
+            }
+            data.name = name.trim()
+        }
+
+        if (description !== undefined) {
+            if (description !== null && typeof description !== 'string') {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Project description must be text or null.'
+                })
+            }
+            if (typeof description === 'string' && description.length > 500) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Project description cannot exceed 500 characters.'
+                })
+            }
+            data.description = description?.trim() || null
+        }
+
+        if (Object.keys(data).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Provide a project name or description to update.'
+            })
+        }
+
+        const project = await prisma.project.update({
+            where: { id },
+            data,
+            include: {
+                _count: { select: { tasks: true } }
+            }
+        })
+
+        return res.status(200).json({
+            success: true,
+            message: 'Project updated successfully.',
+            project
+        })
+    } catch (error) {
+        console.error('Project update error:', error)
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while updating the project.'
+        })
+    }
+})
+
+// DELETE /api/projects/:id
+router.delete('/:id', requireAuth, async (req, res) => {
+    try {
+        const { id } = req.params
+        const project = await prisma.project.findFirst({
+            where: { id, userId: req.user.id },
+            include: { _count: { select: { tasks: true } } }
+        })
+
+        if (!project) {
+            return res.status(404).json({
+                success: false,
+                message: 'Project not found.'
+            })
+        }
+
+        await prisma.project.delete({ where: { id } })
+
+        return res.status(200).json({
+            success: true,
+            message: 'Project and its tasks deleted successfully.',
+            deletedTasks: project._count.tasks
+        })
+    } catch (error) {
+        console.error('Project deletion error:', error)
+        return res.status(500).json({
+            success: false,
+            message: 'Something went wrong while deleting the project.'
+        })
+    }
+})
+
 export default router
