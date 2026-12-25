@@ -100,6 +100,13 @@ router.post('/login', async (req, res) => {
             })
         }
 
+        if (Buffer.byteLength(password, 'utf8') > 72) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must not exceed 72 UTF-8 bytes.'
+            })
+        }
+
         // 2. Normalize email
         const normalizedEmail = email.trim().toLowerCase()
 
