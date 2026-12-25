@@ -26,7 +26,7 @@ Replace `YOUR_DATABASE_NAME` with the database name you created. Run this only o
 
 For future schema changes:
 1. Update the Prisma schema.
-2. Generate a migration against local SQLite with `npm run db:validate` and the appropriate Prisma migrate command.
+2. Generate a migration against local SQLite with `npx prisma migrate dev --name your_migration_name --config prisma7.config.ts`.
 3. Review the generated SQL.
 4. Apply the new SQL file to Turso with `turso db shell`.
 
