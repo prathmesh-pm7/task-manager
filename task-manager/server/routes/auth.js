@@ -24,7 +24,7 @@ router.post('/register', async (req, res) => {
         const normalizedName = name.trim()
         const normalizedEmail = email.trim().toLowerCase()
 
-        if (!normalizedName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!normalizedName || normalizedName.length > 80 || normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
             return res.status(400).json({
                 success: false,
                 message: 'Please provide a valid name and email.'
