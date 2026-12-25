@@ -2,6 +2,10 @@
 
 A full-stack task management application built with React, Express, Prisma and SQLite/libSQL. Organize work into projects, manage tasks on a Kanban board, and keep track of progress from a responsive dashboard.
 
+## View
+
+https://task-manager-web-psi.vercel.app/?utm_source=chatgpt.com
+
 ## Features
 
 - Account registration and login with bcrypt password hashing.
