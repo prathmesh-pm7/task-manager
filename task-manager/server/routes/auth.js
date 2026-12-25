@@ -31,10 +31,10 @@ router.post('/register', async (req, res) => {
             })
         }
 
-        if (password.length < 8) {
+        if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
             return res.status(400).json({
                 success: false,
-                message: 'Password must be at least 8 characters.'
+                message: 'Password must be at least 8 characters and no more than 72 UTF-8 bytes.'
             })
         }
 
@@ -93,7 +93,7 @@ router.post('/login', async (req, res) => {
         const { email, password } = req.body
 
         // 1. Validate input
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
             return res.status(400).json({
                 success: false,
                 message: 'Email and password are required.'
