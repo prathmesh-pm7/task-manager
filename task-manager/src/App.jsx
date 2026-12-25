@@ -11,6 +11,16 @@ function App() {
   const { user, loading, logout } = useAuth()
   const [authPage, setAuthPage] = useState('login')
   const [activePage, setActivePage] = useState('dashboard')
+  const [logoutError, setLogoutError] = useState('')
+
+  async function handleLogout() {
+    try {
+      setLogoutError('')
+      await logout()
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to log out. Please try again.')
+    }
+  }
 
   if (loading) {
     return <p>Checking authentication...</p>
@@ -33,10 +43,10 @@ function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
-        onLogout={logout}
+        onLogout={handleLogout}
       />
 
-      <main className="main-content">
+      <main className="main-content">\n        {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
         {activePage === 'dashboard' || activePage === 'tasks' ? (
           <Dashboard showStats={activePage === 'dashboard'} />
         ) : (
