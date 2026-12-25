@@ -75,3 +75,50 @@
     color: #9295aa;
     font-size: 11px;
 }
+
+.task-card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    margin-top: 14px;
+}
+
+.task-status-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #a5a9bd;
+    font-size: 11px;
+}
+
+.task-status-control select {
+    max-width: 145px;
+    padding: 6px 8px;
+    border: 1px solid rgba(255,255,255,0.13);
+    border-radius: 7px;
+    background: #171827;
+    color: #f8fafc;
+    font-size: 11px;
+}
+
+.task-card-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.task-card-buttons button {
+    padding: 7px 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 7px;
+    color: #e5e7eb;
+    background: rgba(255,255,255,0.06);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.task-card-buttons button:hover { background: rgba(255,255,255,0.12); }
+.task-card-buttons .task-delete-button {
+    color: #fca5a5;
+    border-color: rgba(248,113,113,0.2);
+}
