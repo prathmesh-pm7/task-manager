@@ -9,6 +9,7 @@ function ProjectsPage() {
     const [error, setError] = useState('')
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
+    const [editingProject, setEditingProject] = useState(null)
 
     const loadProjects = useCallback(async () => {
         try {
@@ -26,6 +27,19 @@ function ProjectsPage() {
         loadProjects()
     }, [loadProjects])
 
+    function resetForm() {
+        setName('')
+        setDescription('')
+        setEditingProject(null)
+    }
+
+    function startEditing(project) {
+        setEditingProject(project)
+        setName(project.name)
+        setDescription(project.description || '')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+
     async function handleSubmit(event) {
         event.preventDefault()
         if (!name.trim()) return
@@ -33,17 +47,35 @@ function ProjectsPage() {
         try {
             setSaving(true)
             setError('')
-            await apiRequest('/projects', {
-                method: 'POST',
-                body: JSON.stringify({ name: name.trim(), description: description.trim() })
-            })
-            setName('')
-            setDescription('')
+            await apiRequest(
+                editingProject ? `/projects/${editingProject.id}` : '/projects',
+                {
+                    method: editingProject ? 'PUT' : 'POST',
+                    body: JSON.stringify({ name: name.trim(), description: description.trim() })
+                }
+            )
+            resetForm()
             await loadProjects()
         } catch (err) {
-            setError(err.message || 'Unable to create project.')
+            setError(err.message || 'Unable to save project.')
         } finally {
             setSaving(false)
+        }
+    }
+
+    async function handleDelete(project) {
+        const confirmed = window.confirm(
+            `Delete "${project.name}" and its ${project._count?.tasks ?? 0} task(s)? This cannot be undone.`
+        )
+        if (!confirmed) return
+
+        try {
+            setError('')
+            await apiRequest(`/projects/${project.id}`, { method: 'DELETE' })
+            setProjects((current) => current.filter((item) => item.id !== project.id))
+            if (editingProject?.id === project.id) resetForm()
+        } catch (err) {
+            setError(err.message || 'Unable to delete project.')
         }
     }
 
@@ -59,8 +91,8 @@ function ProjectsPage() {
 
             <form className="project-create-form" onSubmit={handleSubmit}>
                 <div>
-                    <h2>Create a project</h2>
-                    <p>Start with a name. You can add tasks to it from your task board.</p>
+                    <h2>{editingProject ? 'Edit project' : 'Create a project'}</h2>
+                    <p>{editingProject ? 'Update the name or description for this project.' : 'Start with a name. You can add tasks to it from your task board.'}</p>
                 </div>
                 <label>
                     <span>Project name</span>
@@ -82,9 +114,14 @@ function ProjectsPage() {
                         rows={3}
                     />
                 </label>
-                <button type="submit" disabled={saving || !name.trim()}>
-                    {saving ? 'Creating...' : 'Create project'}
-                </button>
+                <div className="project-form-actions">
+                    <button type="submit" disabled={saving || !name.trim()}>
+                        {saving ? 'Saving...' : editingProject ? 'Save changes' : 'Create project'}
+                    </button>
+                    {editingProject && (
+                        <button type="button" className="project-cancel-button" onClick={resetForm}>Cancel</button>
+                    )}
+                </div>
             </form>
 
             {error && <p className="dashboard-error" role="alert">{error}</p>}
@@ -112,6 +149,10 @@ function ProjectsPage() {
                                 <span>{project._count?.tasks ?? 0} tasks</span>
                                 <span>Created {new Date(project.createdAt).toLocaleDateString()}</span>
                             </footer>
+                            <div className="project-card-actions">
+                                <button type="button" onClick={() => startEditing(project)}>Edit</button>
+                                <button type="button" className="project-remove-button" onClick={() => handleDelete(project)}>Delete</button>
+                            </div>
                         </article>
                     ))}
                 </div>
