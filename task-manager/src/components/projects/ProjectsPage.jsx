@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { apiRequest } from '../../services/api'
 import './ProjectsPage.css'
 
@@ -11,21 +11,26 @@ function ProjectsPage() {
     const [description, setDescription] = useState('')
     const [editingProject, setEditingProject] = useState(null)
 
-    const loadProjects = useCallback(async () => {
+    async function loadProjects() {
         try {
-            setError('')
             const data = await apiRequest('/projects')
+            setError('')
             setProjects(data.projects || [])
         } catch (err) {
             setError(err.message || 'Unable to load projects.')
         } finally {
             setLoading(false)
         }
-    }, [])
+    }
 
     useEffect(() => {
-        loadProjects()
-    }, [loadProjects])
+        let active = true
+        apiRequest('/projects')
+            .then(data => { if (active) setProjects(data.projects || []) })
+            .catch(err => { if (active) setError(err.message || 'Unable to load projects.') })
+            .finally(() => { if (active) setLoading(false) })
+        return () => { active = false }
+    }, [])
 
     function resetForm() {
         setName('')

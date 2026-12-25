@@ -25,5 +25,8 @@ export async function apiRequest(endpoint, options = {}) {
         throw new Error(data?.message || `Request failed (${response.status}). Please try again.`)
     }
 
-    return data || {}
+    if (!data || typeof data !== 'object') {
+        throw new Error('The server returned an unexpected response. Please try again.')
+    }
+    return data
 }

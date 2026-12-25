@@ -95,7 +95,9 @@ The frontend and API are deployed as separate Vercel projects. The frontend's `v
 
 ## Verification
 
-A GitHub Actions workflow builds the frontend, validates the Prisma schema, creates a temporary SQLite database, and exercises registration, login, session checks, project CRUD and task CRUD. A successful CI run is required before merging deployment changes into `main`.
+A GitHub Actions workflow builds the frontend, validates the Prisma schema, creates a temporary SQLite database, and exercises registration, login, session checks, project CRUD and task CRUD. CI also runs ESLint, checks dependencies for known vulnerabilities, and executes browser end-to-end tests with Playwright. A successful CI run is required before merging deployment changes into `main`.
+
+To run the browser test locally after installing dependencies in both app directories, stop existing development servers, then run `npx playwright install chromium` followed by `npm run test:e2e` from `task-manager/`. The test creates an isolated, ignored SQLite database.
 
 ## Security notes
 

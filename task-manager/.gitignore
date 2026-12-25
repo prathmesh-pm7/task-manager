@@ -11,7 +11,7 @@ dist-ssr/
 !.env.example
 
 # Local SQLite databases
-**/dev.db
+**/*.db
 **/*.db-journal
 **/*.db-shm
 **/*.db-wal
@@ -35,3 +35,7 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Browser test output
+playwright-report/
+test-results/

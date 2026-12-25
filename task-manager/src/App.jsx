@@ -1,7 +1,7 @@
 import ProjectsPage from './components/projects/ProjectsPage'
 import { useState } from 'react'
 import Dashboard from './Dashboard'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/auth'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Sidebar from './components/layout/Sidebar'

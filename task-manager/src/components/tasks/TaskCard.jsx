@@ -9,7 +9,7 @@ const STATUS_OPTIONS = [
 function TaskCard({ task, onEdit, onDelete, onStatusChange }) {
     const priorityClass = (task.priority || 'MEDIUM').toLowerCase()
     const formattedDate = task.dueDate
-        ? new Date(task.dueDate).toLocaleDateString()
+        ? new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: 'UTC' })
         : 'No due date'
 
     return (
