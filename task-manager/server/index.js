@@ -30,7 +30,7 @@ app.use(cors({
     credentials: true,
     origin(origin, callback) {
         // Requests without an Origin header are typically same-origin,
-// server-to-server, or health checks. CORS is not applied to them.
+        // server-to-server, or health checks. CORS is not applied to them.
         if (!origin || allowedOrigins.has(origin)) {
             return callback(null, true)
         }
