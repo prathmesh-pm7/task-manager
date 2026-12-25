@@ -3,6 +3,13 @@ import prisma from '../lib/prisma.js'
 import { requireAuth } from '../middleware/auth.js'
 
 const router = express.Router()
+
+// The form sends a calendar date; reject coercion and rollover (e.g. February 30).
+function parseDueDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+    const date = new Date(value + 'T00:00:00.000Z')
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null
+}
 // POST /api/tasks
 router.post('/', requireAuth, async (req, res) => {
     try {
@@ -16,10 +23,10 @@ router.post('/', requireAuth, async (req, res) => {
         } = req.body
 
         // 1. Validate title
-        if (typeof title !== 'string' || !title.trim()) {
+        if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) {
             return res.status(400).json({
                 success: false,
-                message: 'Task title is required.'
+                message: 'Task title must contain between 1 and 120 characters.'
             })
         }
 
@@ -70,14 +77,18 @@ router.post('/', requireAuth, async (req, res) => {
         let parsedDueDate = null
 
         if (dueDate !== undefined && dueDate !== null && dueDate !== '') {
-            parsedDueDate = new Date(dueDate)
+            parsedDueDate = parseDueDate(dueDate)
 
-            if (Number.isNaN(parsedDueDate.getTime())) {
+            if (!parsedDueDate) {
                 return res.status(400).json({
                     success: false,
                     message: 'Invalid due date.'
                 })
             }
+        }
+
+        if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 2000)) {
+            return res.status(400).json({ success: false, message: 'Task description cannot exceed 2000 characters.' })
         }
 
         // 7. Create task
@@ -102,7 +113,7 @@ router.post('/', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Task creation error:', error)
+        console.error('Task creation error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -139,7 +150,7 @@ router.get('/', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Fetch tasks error:', error)
+        console.error('Fetch tasks error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -182,7 +193,7 @@ router.get('/:id', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Fetch task error:', error)
+        console.error('Fetch task error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -217,10 +228,10 @@ router.put('/:id', requireAuth, async (req, res) => {
         const data = {}
 
         if (title !== undefined) {
-            if (typeof title !== 'string' || !title.trim()) {
+            if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) {
                 return res.status(400).json({
                     success: false,
-                    message: 'Task title cannot be empty.'
+                    message: 'Task title must contain between 1 and 120 characters.'
                 })
             }
 
@@ -232,6 +243,13 @@ router.put('/:id', requireAuth, async (req, res) => {
                 return res.status(400).json({
                     success: false,
                     message: 'Description must be text or null.'
+                })
+            }
+
+            if (typeof description === 'string' && description.length > 2000) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Task description cannot exceed 2000 characters.'
                 })
             }
 
@@ -268,9 +286,9 @@ router.put('/:id', requireAuth, async (req, res) => {
             if (dueDate === null || dueDate === '') {
                 data.dueDate = null
             } else {
-                const parsedDueDate = new Date(dueDate)
+                const parsedDueDate = parseDueDate(dueDate)
 
-                if (Number.isNaN(parsedDueDate.getTime())) {
+                if (!parsedDueDate) {
                     return res.status(400).json({
                         success: false,
                         message: 'Invalid due date.'
@@ -308,7 +326,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Task update error:', error)
+        console.error('Task update error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -349,7 +367,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Task deletion error:', error)
+        console.error('Task deletion error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,

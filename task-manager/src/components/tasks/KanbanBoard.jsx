@@ -1,32 +1,17 @@
-
 import TaskCard from './TaskCard'
 import './KanbanBoard.css'
 
-function KanbanBoard({ tasks }) {
+function KanbanBoard({ tasks, onEdit, onDelete, onStatusChange }) {
     const columns = [
-        {
-            id: 'TODO',
-            title: 'To Do',
-            description: 'Waiting to get started'
-        },
-        {
-            id: 'IN_PROGRESS',
-            title: 'In Progress',
-            description: 'Currently working on'
-        },
-        {
-            id: 'DONE',
-            title: 'Completed',
-            description: 'Successfully finished'
-        }
+        { id: 'TODO', title: 'To Do', description: 'Waiting to get started' },
+        { id: 'IN_PROGRESS', title: 'In Progress', description: 'Currently working on' },
+        { id: 'DONE', title: 'Completed', description: 'Successfully finished' }
     ]
 
     return (
-        <section className="kanban-board">
+        <section className="kanban-board" aria-label="Tasks by status">
             {columns.map((column) => {
-                const columnTasks = tasks.filter(
-                    (task) => task.status === column.id
-                )
+                const columnTasks = tasks.filter((task) => task.status === column.id)
 
                 return (
                     <div className="kanban-column" key={column.id}>
@@ -35,24 +20,20 @@ function KanbanBoard({ tasks }) {
                                 <h2>{column.title}</h2>
                                 <p>{column.description}</p>
                             </div>
-
-                            <span className="kanban-count">
-                                {columnTasks.length}
-                            </span>
+                            <span className="kanban-count">{columnTasks.length}</span>
                         </div>
 
                         <div className="kanban-column-tasks">
-                            {columnTasks.length > 0 ? (
-                                columnTasks.map((task) => (
-                                    <TaskCard
-                                        key={task.id}
-                                        task={task}
-                                    />
-                                ))
-                            ) : (
-                                <p className="kanban-empty">
-                                    No tasks here yet.
-                                </p>
+                            {columnTasks.length > 0 ? columnTasks.map((task) => (
+                                <TaskCard
+                                    key={task.id}
+                                    task={task}
+                                    onEdit={onEdit}
+                                    onDelete={onDelete}
+                                    onStatusChange={onStatusChange}
+                                />
+                            )) : (
+                                <p className="kanban-empty">No tasks here yet.</p>
                             )}
                         </div>
                     </div>

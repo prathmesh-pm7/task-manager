@@ -1,7 +1,7 @@
 import ProjectsPage from './components/projects/ProjectsPage'
 import { useState } from 'react'
 import Dashboard from './Dashboard'
-import { useAuth } from './context/AuthContext'
+import { useAuth } from './context/auth'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Sidebar from './components/layout/Sidebar'
@@ -11,6 +11,16 @@ function App() {
   const { user, loading, logout } = useAuth()
   const [authPage, setAuthPage] = useState('login')
   const [activePage, setActivePage] = useState('dashboard')
+  const [logoutError, setLogoutError] = useState('')
+
+  async function handleLogout() {
+    try {
+      setLogoutError('')
+      await logout()
+    } catch (error) {
+      setLogoutError(error.message || 'Unable to log out. Please try again.')
+    }
+  }
 
   if (loading) {
     return <p>Checking authentication...</p>
@@ -33,12 +43,13 @@ function App() {
       <Sidebar
         activePage={activePage}
         onNavigate={setActivePage}
-        onLogout={logout}
+        onLogout={handleLogout}
       />
 
       <main className="main-content">
+        {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
         {activePage === 'dashboard' || activePage === 'tasks' ? (
-          <Dashboard />
+          <Dashboard showStats={activePage === 'dashboard'} />
         ) : (
           <div>
             {activePage === 'projects' ? (

@@ -3,17 +3,18 @@ import express from 'express'
 import bcrypt from 'bcrypt'
 import crypto from 'node:crypto'
 import { requireAuth } from '../middleware/auth.js'
+import { authRateLimit } from '../middleware/rateLimit.js'
 import { createSession } from '../lib/session.js'
 import prisma from '../lib/prisma.js'
 
 const router = express.Router()
 
-router.post('/register', async (req, res) => {
+router.post('/register', authRateLimit('register'), async (req, res) => {
     try {
         const { name, email, password } = req.body
 
         // 1. Validate required fields
-        if (!name || !email || !password) {
+        if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !name.trim() || !email.trim() || !password) {
             return res.status(400).json({
                 success: false,
                 message: 'Name, email and password are required.'
@@ -24,17 +25,17 @@ router.post('/register', async (req, res) => {
         const normalizedName = name.trim()
         const normalizedEmail = email.trim().toLowerCase()
 
-        if (!normalizedName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        if (!normalizedName || normalizedName.length > 80 || normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
             return res.status(400).json({
                 success: false,
                 message: 'Please provide a valid name and email.'
             })
         }
 
-        if (password.length < 8) {
+        if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
             return res.status(400).json({
                 success: false,
-                message: 'Password must be at least 8 characters.'
+                message: 'Password must be at least 8 characters and no more than 72 UTF-8 bytes.'
             })
         }
 
@@ -78,7 +79,10 @@ router.post('/register', async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Registration error:', error)
+        if (error.code === 'P2002') {
+            return res.status(409).json({ success: false, message: 'An account with this email already exists.' })
+        }
+        console.error('Registration error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -88,20 +92,30 @@ router.post('/register', async (req, res) => {
 })
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimit('login'), async (req, res) => {
     try {
         const { email, password } = req.body
 
         // 1. Validate input
-        if (!email || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
             return res.status(400).json({
                 success: false,
                 message: 'Email and password are required.'
             })
         }
 
+        if (Buffer.byteLength(password, 'utf8') > 72) {
+            return res.status(400).json({
+                success: false,
+                message: 'Password must not exceed 72 UTF-8 bytes.'
+            })
+        }
+
         // 2. Normalize email
         const normalizedEmail = email.trim().toLowerCase()
+        if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ success: false, message: 'Please provide a valid email.' })
+        }
 
         // 3. Find user
         const user = await prisma.user.findUnique({
@@ -142,7 +156,7 @@ router.post('/login', async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Login error:', error)
+        console.error('Login error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -167,7 +181,7 @@ router.post('/logout', requireAuth, async (req, res) => {
             .update(token)
             .digest('hex')
 
-        await prisma.session.delete({
+        await prisma.session.deleteMany({
             where: { tokenHash }
         })
 
@@ -183,7 +197,7 @@ router.post('/logout', requireAuth, async (req, res) => {
             message: 'Logout successful!'
         })
     } catch (error) {
-        console.error('Logout error:', error)
+        console.error('Logout error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,

@@ -1,8 +1,7 @@
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { AuthContext } from './auth'
 import { apiRequest } from '../services/api'
-
-const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(null)
@@ -14,7 +13,7 @@ export function AuthProvider({ children }) {
             try {
                 const data = await apiRequest('/auth/me')
                 setUser(data.user)
-            } catch (error) {
+            } catch {
                 setUser(null)
             } finally {
                 setLoading(false)
@@ -69,7 +68,3 @@ export function AuthProvider({ children }) {
     )
 }
 
-// Custom hook to access authentication
-export function useAuth() {
-    return useContext(AuthContext)
-}

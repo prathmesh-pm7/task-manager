@@ -1,17 +1,21 @@
 {
   "name": "server",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "tsx watch index.js",
-    "start": "tsx index.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "tsx watch index.js",
+    "start": "node index.js",
+    "db:generate": "prisma generate --config prisma7.config.ts && esbuild generated/prisma/client.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=generated/prisma/client.js",
+    "db:validate": "prisma validate --config prisma7.config.ts",
+    "postinstall": "npm run db:generate",
+    "db:push:local": "prisma db push --config prisma7.config.ts",
+    "test:smoke": "node smoke-test.mjs",
+    "db:migrate:local": "prisma migrate deploy --config prisma7.config.ts"
+  },
   "dependencies": {
     "@libsql/client": "^0.18.0",
     "@prisma/adapter-libsql": "^7.10.1",
@@ -23,15 +27,12 @@
     "express": "^5.3.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
+    "esbuild": "0.28.2",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15"
   },
-  "allowScripts": {
-    "@prisma/engines@7.10.1": true,
-    "prisma@7.10.1": true,
-    "bcrypt@6.0.0": true,
-    "better-sqlite3@12.11.1": true,
-    "better-sqlite3@13.2.0": true
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
   }
 }

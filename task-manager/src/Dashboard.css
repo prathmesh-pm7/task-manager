@@ -150,3 +150,103 @@
         animation: none;
     }
 }
+
+.dashboard-eyebrow {
+    color: #a5a9bd !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    margin: 0 0 8px !important;
+}
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin: 26px 0;
+}
+
+.stat-card {
+    padding: 18px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.stat-card span {
+    display: block;
+    color: #a5a9bd;
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.stat-card strong {
+    color: #f8fafc;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.task-toolbar {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 180px 180px;
+    gap: 10px;
+    margin: 0 0 22px;
+}
+
+.task-toolbar input,
+.task-toolbar select {
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 9px;
+    background: #171827;
+    color: #f8fafc;
+    font: inherit;
+}
+
+.task-toolbar input::placeholder { color: #85899e; }
+
+.dashboard-error {
+    padding: 12px 14px;
+    color: #fecaca !important;
+    background: rgba(220, 38, 38, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.25);
+    border-radius: 9px;
+}
+
+.dashboard-message { color: #a5a9bd; }
+
+.dashboard-empty {
+    padding: 42px 24px;
+    text-align: center;
+    border: 1px dashed rgba(255,255,255,0.16);
+    border-radius: 14px;
+    background: rgba(255,255,255,0.025);
+}
+
+.dashboard-empty h2 { color: #f8fafc; margin: 0 0 8px; }
+.dashboard-empty p { color: #a5a9bd; }
+.dashboard-empty button {
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: white;
+    background: #4f46e5;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .task-toolbar { grid-template-columns: 1fr 1fr; }
+    .task-toolbar input { grid-column: 1 / -1; }
+}
+
+@media (max-width: 600px) {
+    .dashboard-header { align-items: flex-start; flex-direction: column; }
+    .dashboard-stats { gap: 9px; }
+    .stat-card { padding: 14px; }
+    .stat-card strong { font-size: 23px; }
+    .task-toolbar { grid-template-columns: 1fr; }
+    .task-toolbar input { grid-column: auto; }
+}
