@@ -18,7 +18,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const allowedOrigins = new Set(
     [
-        process.env.CLIENT_URL,
+        process.env.CLIENT_URL || 'http://localhost:5173',
         ...(process.env.ALLOWED_ORIGINS || '').split(',')
     ]
         .map((origin) => origin?.trim())
