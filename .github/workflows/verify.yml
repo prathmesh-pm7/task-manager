@@ -4,10 +4,13 @@ on:
   push:
     branches:
       - main
-      - vercel-production-ready
+      - release
   pull_request:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   frontend:
@@ -51,8 +54,11 @@ jobs:
         run: npm ci
       - name: Validate Prisma schema
         run: npm run db:validate
-      - name: Create local test database schema
-        run: npm run db:push:local
+      - name: Apply committed migrations to a fresh test database
+        run: npx prisma migrate deploy --config prisma7.config.ts
+      - name: Report production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
       - name: Run API integration smoke test
         run: |
           npm start > /tmp/task-manager-api.log 2>&1 &

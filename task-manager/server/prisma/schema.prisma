@@ -59,3 +59,12 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
 }
+
+// Shared persistent counters across serverless instances.
+model AuthRateLimit {
+  key       String @id
+  count     Int
+  expiresAt BigInt
+
+  @@index([expiresAt])
+}

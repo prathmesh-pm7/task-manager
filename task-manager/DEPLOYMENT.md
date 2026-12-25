@@ -20,6 +20,7 @@ Prisma's migration workflow targets local SQLite. It does not apply migration fi
 cd task-manager/server
 turso db shell YOUR_DATABASE_NAME < prisma/migrations/20261209090257_init/migration.sql
 turso db shell YOUR_DATABASE_NAME < prisma/migrations/20261209092341_add_sessions/migration.sql
+turso db shell YOUR_DATABASE_NAME < prisma/migrations/20261226000000_auth_rate_limit/migration.sql
 ```
 
 Replace `YOUR_DATABASE_NAME` with the database name you created. Run this only once on a new, empty database. Do not run the initial migrations against a database that already contains the tables.
@@ -42,13 +43,13 @@ Project settings:
 - Install Command: `npm install`
 - The API entry point is `index.js`; Vercel supports Express applications that call `app.listen()`.
 
-Set these environment variables in the API project:
+Set these environment variables as server-only secrets/config in the API project. Use separate databases for Preview and Production; set `ALLOWED_ORIGINS` to the exact approved preview frontend origin if testing a preview.
 - `NODE_ENV=production`
 - `DATABASE_URL=libsql://...`
 - `DATABASE_AUTH_TOKEN=...`
 - `CLIENT_URL=https://YOUR-FRONTEND.vercel.app`
 
-Deploy the API. Verify that `https://YOUR-API.vercel.app/api/health` returns JSON with `"status":"healthy"`.
+Deploy the API. Verify that `https://YOUR-API.vercel.app/api/health` returns JSON with `"status":"healthy"`. This checks that the database and all required tables are accessible; a missing schema returns HTTP 503.
 
 ## 3. Deploy the React frontend
 

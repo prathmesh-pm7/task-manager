@@ -40,7 +40,7 @@ router.post('/', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Project creation error:', error)
+        console.error('Project creation error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -74,7 +74,7 @@ router.get('/', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Fetch projects error:', error)
+        console.error('Fetch projects error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -110,7 +110,7 @@ router.get('/:id', requireAuth, async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Fetch project error:', error)
+        console.error('Fetch project error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -184,7 +184,7 @@ router.put('/:id', requireAuth, async (req, res) => {
             project
         })
     } catch (error) {
-        console.error('Project update error:', error)
+        console.error('Project update error:', error.code || error.name)
         return res.status(500).json({
             success: false,
             message: 'Something went wrong while updating the project.'
@@ -216,7 +216,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
             deletedTasks: project._count.tasks
         })
     } catch (error) {
-        console.error('Project deletion error:', error)
+        console.error('Project deletion error:', error.code || error.name)
         return res.status(500).json({
             success: false,
             message: 'Something went wrong while deleting the project.'

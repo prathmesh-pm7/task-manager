@@ -3,12 +3,13 @@ import express from 'express'
 import bcrypt from 'bcrypt'
 import crypto from 'node:crypto'
 import { requireAuth } from '../middleware/auth.js'
+import { authRateLimit } from '../middleware/rateLimit.js'
 import { createSession } from '../lib/session.js'
 import prisma from '../lib/prisma.js'
 
 const router = express.Router()
 
-router.post('/register', async (req, res) => {
+router.post('/register', authRateLimit('register'), async (req, res) => {
     try {
         const { name, email, password } = req.body
 
@@ -78,7 +79,10 @@ router.post('/register', async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Registration error:', error)
+        if (error.code === 'P2002') {
+            return res.status(409).json({ success: false, message: 'An account with this email already exists.' })
+        }
+        console.error('Registration error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -88,7 +92,7 @@ router.post('/register', async (req, res) => {
 })
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimit('login'), async (req, res) => {
     try {
         const { email, password } = req.body
 
@@ -109,6 +113,9 @@ router.post('/login', async (req, res) => {
 
         // 2. Normalize email
         const normalizedEmail = email.trim().toLowerCase()
+        if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ success: false, message: 'Please provide a valid email.' })
+        }
 
         // 3. Find user
         const user = await prisma.user.findUnique({
@@ -149,7 +156,7 @@ router.post('/login', async (req, res) => {
         })
 
     } catch (error) {
-        console.error('Login error:', error)
+        console.error('Login error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,
@@ -174,7 +181,7 @@ router.post('/logout', requireAuth, async (req, res) => {
             .update(token)
             .digest('hex')
 
-        await prisma.session.delete({
+        await prisma.session.deleteMany({
             where: { tokenHash }
         })
 
@@ -190,7 +197,7 @@ router.post('/logout', requireAuth, async (req, res) => {
             message: 'Logout successful!'
         })
     } catch (error) {
-        console.error('Logout error:', error)
+        console.error('Logout error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,

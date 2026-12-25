@@ -19,6 +19,9 @@ export async function createSession(userId) {
         Date.now() + SESSION_DURATION_DAYS * 24 * 60 * 60 * 1000
     )
 
+    // Remove expired sessions for this user while keeping other active devices.
+    await prisma.session.deleteMany({ where: { userId, expiresAt: { lte: new Date() } } })
+
     // Save the hashed token in the database
     await prisma.session.create({
         data: {

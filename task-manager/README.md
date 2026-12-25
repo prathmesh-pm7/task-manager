@@ -45,7 +45,7 @@ task-manager/              # Project directory
 
 ## Run locally
 
-Requirements: Node.js 22 or later and npm.
+Requirements: Node.js 24 and npm.
 
 ### 1. Start the API
 
@@ -54,7 +54,8 @@ Open a terminal:
 ```bash
 cd task-manager/server
 Copy-Item .env.example .env
-npm install
+npm ci
+npm run db:push:local
 npm run dev
 ```
 
@@ -66,7 +67,7 @@ Open a second terminal:
 
 ```bash
 cd task-manager
-npm install
+npm ci
 npm run dev
 ```
 
@@ -101,5 +102,6 @@ A GitHub Actions workflow builds the frontend, validates the Prisma schema, crea
 - Passwords are hashed; plaintext passwords are never stored.
 - Session tokens are random and only their SHA-256 hashes are stored in the database.
 - API routes require an authenticated session and verify task/project ownership.
-- Production uses secure HTTP-only cookies.
+- Production uses secure HTTP-only cookies and non-cached API responses.
+- Persistent login and registration rate limits are enforced across serverless instances.
 - Secrets and local database files must remain outside version control.

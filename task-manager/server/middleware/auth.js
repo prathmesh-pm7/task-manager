@@ -7,7 +7,7 @@ export async function requireAuth(req, res, next) {
         // 1. Read session token from cookie
         const token = req.cookies?.session
 
-        if (!token) {
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
             return res.status(401).json({
                 success: false,
                 message: 'Authentication required.'
@@ -51,7 +51,7 @@ export async function requireAuth(req, res, next) {
         next()
 
     } catch (error) {
-        console.error('Authentication error:', error)
+        console.error('Authentication error:', error.code || error.name)
 
         return res.status(500).json({
             success: false,

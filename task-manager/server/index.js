@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser'
 import authRoutes from './routes/auth.js'
 import projectRoutes from './routes/projects.js'
 import taskRoutes from './routes/tasks.js'
+import prisma from './lib/prisma.js'
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -18,7 +19,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const allowedOrigins = new Set(
     [
-        process.env.CLIENT_URL || 'http://localhost:5173',
+        process.env.CLIENT_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'),
         ...(process.env.ALLOWED_ORIGINS || '').split(',')
     ]
         .map((origin) => origin?.trim())
@@ -39,7 +40,19 @@ app.use(cors({
     }
 }))
 
+app.disable('x-powered-by')
+app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    next()
+})
 app.use(express.json({ limit: '1mb' }))
+app.use('/api', (req, res, next) => {
+    if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.path !== '/auth/logout' &&
+        (!req.is('application/json') || !req.body || typeof req.body !== 'object' || Array.isArray(req.body))) {
+        return res.status(400).json({ success: false, message: 'A JSON object is required.' })
+    }
+    next()
+})
 app.use(cookieParser())
 
 // API routes
@@ -48,19 +61,29 @@ app.use('/api/projects', projectRoutes)
 app.use('/api/tasks', taskRoutes)
 
 // Health check
-app.get('/api/health', (_req, res) => {
-    res.status(200).json({
-        success: true,
-        message: 'Task Manager API is running!',
-        status: 'healthy'
-    })
+app.get('/api/health', async (_req, res) => {
+    try {
+        // Query the actual application tables, including the rate-limit migration.
+        await prisma.$queryRaw`SELECT 1 FROM "User" WHERE 0 UNION ALL SELECT 1 FROM "Project" WHERE 0 UNION ALL SELECT 1 FROM "Task" WHERE 0 UNION ALL SELECT 1 FROM "Session" WHERE 0 UNION ALL SELECT 1 FROM "AuthRateLimit" WHERE 0`
+        return res.json({ success: true, status: 'healthy' })
+    } catch {
+        return res.status(503).json({ success: false, status: 'unavailable', message: 'Database is not ready.' })
+    }
 })
+
+app.use('/api', (_req, res) => res.status(404).json({ success: false, message: 'API route not found.' }))
 
 // Central error handler. Do not expose internal error details to clients.
 app.use((error, _req, res, _next) => {
-    console.error('Unhandled API error:', error)
+    if (res.headersSent) return _next(error)
 
-    if (res.headersSent) return
+    if (error.type === 'entity.parse.failed') {
+        return res.status(400).json({ success: false, message: 'Invalid JSON.' })
+    }
+    if (error.type === 'entity.too.large') {
+        return res.status(413).json({ success: false, message: 'Request body is too large.' })
+    }
+    console.error('Unhandled API error:', error.code || error.name)
 
     const isCorsError = error.message === 'Origin is not allowed by CORS'
 
