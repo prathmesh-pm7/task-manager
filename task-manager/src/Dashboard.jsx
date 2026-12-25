@@ -167,7 +167,7 @@ function Dashboard({ showStats = true }) {
             ) : tasks.length === 0 ? (
                 <div className="dashboard-empty">
                     <h2>Your task board is clear.</h2>
-                    <p>Create a project first, then add your first task.</p>
+                    <p>{projects.length === 0 ? 'Create a project first, then add your first task.' : 'Create your first task to get your board moving.'}</p>
                 </div>
             ) : filteredTasks.length === 0 ? (
                 <div className="dashboard-empty">
