@@ -53,17 +53,19 @@ jobs:
         run: npm ci
       - name: Validate Prisma schema
         run: npm run db:validate
-      - name: Smoke-test Express startup and health endpoint
+      - name: Create local test database schema
+        run: npm run db:push:local
+      - name: Run API integration smoke test
         run: |
           npm start > /tmp/task-manager-api.log 2>&1 &
           API_PID=$!
+          trap 'kill "$API_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 20); do
             if curl --fail --silent http://127.0.0.1:5000/api/health; then
-              kill "$API_PID" || true
-              exit 0
+              npm run test:smoke
+              exit $?
             fi
             sleep 1
           done
           cat /tmp/task-manager-api.log
-          kill "$API_PID" || true
           exit 1
