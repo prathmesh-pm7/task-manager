@@ -239,6 +239,13 @@ router.put('/:id', requireAuth, async (req, res) => {
                 })
             }
 
+            if (typeof description === 'string' && description.length > 2000) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'Task description cannot exceed 2000 characters.'
+                })
+            }
+
             data.description = description?.trim() || null
         }
 
