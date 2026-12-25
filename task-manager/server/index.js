@@ -1,38 +1,79 @@
-import authRoutes from './routes/auth.js'
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import taskRoutes from './routes/tasks.js'
+import 'dotenv/config'
+import express from 'express'
+import cors from 'cors'
 import cookieParser from 'cookie-parser'
+
+import authRoutes from './routes/auth.js'
 import projectRoutes from './routes/projects.js'
+import taskRoutes from './routes/tasks.js'
 
-dotenv.config();
+const app = express()
+const PORT = process.env.PORT || 5000
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+// Vercel terminates HTTPS before forwarding requests to the function.
+// Trust one proxy hop so secure cookies and request protocol are handled correctly.
+if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1)
+}
+
+const allowedOrigins = new Set(
+    [
+        process.env.CLIENT_URL,
+        ...(process.env.ALLOWED_ORIGINS || '').split(',')
+    ]
+        .map((origin) => origin?.trim())
+        .filter(Boolean)
+)
 
 // Middleware
 app.use(cors({
-    origin: 'http://localhost:5173',
-    credentials: true
-}));
+    credentials: true,
+    origin(origin, callback) {
+        // Requests without an Origin header are typically same-origin,
+// server-to-server, or health checks. CORS is not applied to them.
+        if (!origin || allowedOrigins.has(origin)) {
+            return callback(null, true)
+        }
 
-app.use(express.json());
-app.use(cookieParser());
-app.use('/api/auth', authRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/tasks', taskRoutes);
+        return callback(new Error('Origin is not allowed by CORS'))
+    }
+}))
 
-// Health check route
-app.get('/api/health', (req, res) => {
+app.use(express.json({ limit: '1mb' }))
+app.use(cookieParser())
+
+// API routes
+app.use('/api/auth', authRoutes)
+app.use('/api/projects', projectRoutes)
+app.use('/api/tasks', taskRoutes)
+
+// Health check
+app.get('/api/health', (_req, res) => {
     res.status(200).json({
         success: true,
         message: 'Task Manager API is running!',
         status: 'healthy'
-    });
-});
+    })
+})
 
-// Start server
+// Central error handler. Do not expose internal error details to clients.
+app.use((error, _req, res, _next) => {
+    console.error('Unhandled API error:', error)
+
+    if (res.headersSent) return
+
+    const isCorsError = error.message === 'Origin is not allowed by CORS'
+
+    res.status(isCorsError ? 403 : 500).json({
+        success: false,
+        message: isCorsError
+            ? 'This origin is not allowed.'
+            : 'An unexpected server error occurred.'
+    })
+})
+
+// Vercel supports Express applications that call app.listen().
+// This also keeps the same entry point usable for local development.
 app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+    console.log(`Task Manager API listening on port ${PORT}`)
+})
