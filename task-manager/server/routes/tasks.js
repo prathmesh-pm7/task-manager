@@ -16,10 +16,10 @@ router.post('/', requireAuth, async (req, res) => {
         } = req.body
 
         // 1. Validate title
-        if (typeof title !== 'string' || !title.trim()) {
+        if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) {
             return res.status(400).json({
                 success: false,
-                message: 'Task title is required.'
+                message: 'Task title must contain between 1 and 120 characters.'
             })
         }
 
@@ -78,6 +78,10 @@ router.post('/', requireAuth, async (req, res) => {
                     message: 'Invalid due date.'
                 })
             }
+        }
+
+        if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 2000)) {
+            return res.status(400).json({ success: false, message: 'Task description cannot exceed 2000 characters.' })
         }
 
         // 7. Create task
@@ -217,7 +221,7 @@ router.put('/:id', requireAuth, async (req, res) => {
         const data = {}
 
         if (title !== undefined) {
-            if (typeof title !== 'string' || !title.trim()) {
+            if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) {
                 return res.status(400).json({
                     success: false,
                     message: 'Task title cannot be empty.'
