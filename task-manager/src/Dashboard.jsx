@@ -48,7 +48,10 @@ function Dashboard({ showStats = true }) {
         if (!isFormOpen) return undefined
 
         const handleEscape = (event) => {
-            if (event.key === 'Escape') closeForm()
+            if (event.key === 'Escape') {
+                setIsFormOpen(false)
+                setEditingTask(null)
+            }
         }
 
         document.body.style.overflow = 'hidden'
