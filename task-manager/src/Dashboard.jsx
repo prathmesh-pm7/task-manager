@@ -4,7 +4,7 @@ import KanbanBoard from './components/tasks/KanbanBoard'
 import TaskForm from './components/tasks/TaskForm'
 import './Dashboard.css'
 
-function Dashboard() {
+function Dashboard({ showStats = true }) {
     const [tasks, setTasks] = useState([])
     const [projects, setProjects] = useState([])
     const [loading, setLoading] = useState(true)
@@ -124,7 +124,7 @@ function Dashboard() {
             <div className="dashboard-header">
                 <div>
                     <p className="dashboard-eyebrow">WORKSPACE OVERVIEW</p>
-                    <h1>My Tasks</h1>
+                    <h1>{showStats ? 'Workspace overview' : 'My Tasks'}</h1>
                     <p>Organize your work and keep your momentum.</p>
                 </div>
                 <button className="create-task-button" onClick={() => setIsFormOpen(true)}>
@@ -132,12 +132,12 @@ function Dashboard() {
                 </button>
             </div>
 
-            <section className="dashboard-stats" aria-label="Task summary">
+            {showStats && <section className="dashboard-stats" aria-label="Task summary">
                 <article className="stat-card"><span>Total tasks</span><strong>{stats.total}</strong></article>
                 <article className="stat-card"><span>In progress</span><strong>{stats.inProgress}</strong></article>
                 <article className="stat-card"><span>Completed</span><strong>{stats.completed}</strong></article>
                 <article className="stat-card"><span>High priority open</span><strong>{stats.highPriority}</strong></article>
-            </section>
+            </section>}
 
             <section className="task-toolbar" aria-label="Search and filter tasks">
                 <input
