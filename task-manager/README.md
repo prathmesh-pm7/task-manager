@@ -13,7 +13,7 @@ A full-stack task management application built with React, Express, Prisma and S
 - Search tasks by title, description or project.
 - Filter by task status and priority.
 - Dashboard summary statistics.
-- Project creation and project overview.
+- Create, edit and delete projects (project deletion also removes its tasks).
 - Responsive dashboard and form layouts.
 
 ## Technology
