@@ -14,7 +14,7 @@ export function AuthProvider({ children }) {
             try {
                 const data = await apiRequest('/auth/me')
                 setUser(data.user)
-            } catch (error) {
+            } catch {
                 setUser(null)
             } finally {
                 setLoading(false)
