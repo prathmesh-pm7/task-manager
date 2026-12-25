@@ -46,7 +46,8 @@ function App() {
         onLogout={handleLogout}
       />
 
-      <main className="main-content">\n        {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
+      <main className="main-content">
+        {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
         {activePage === 'dashboard' || activePage === 'tasks' ? (
           <Dashboard showStats={activePage === 'dashboard'} />
         ) : (
