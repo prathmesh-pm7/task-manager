@@ -224,7 +224,7 @@ router.put('/:id', requireAuth, async (req, res) => {
             if (typeof title !== 'string' || !title.trim() || title.trim().length > 120) {
                 return res.status(400).json({
                     success: false,
-                    message: 'Task title cannot be empty.'
+                    message: 'Task title must contain between 1 and 120 characters.'
                 })
             }
 
