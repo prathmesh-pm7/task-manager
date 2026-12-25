@@ -71,7 +71,7 @@ Test the deployed application from a clean browser session:
 - Register a new account.
 - Log in and confirm the dashboard loads.
 - Refresh the page and confirm the session remains active.
-- Create a project.
+- Create, edit and delete a project.
 - Create, edit, move and delete tasks.
 - Test search and both filters.
 - Log out and confirm protected API requests return HTTP 401.
