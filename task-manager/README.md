@@ -29,19 +29,18 @@ A full-stack task management application built with React, Express, Prisma and S
 ## Repository layout
 
 ```text
-task-manager/
-├── task-manager/          # React/Vite frontend
-│   ├── src/
-│   ├── public/
-│   ├── package.json
-│   └── vercel.json
-└── task-manager/server/   # Express API
-    ├── lib/
-    ├── middleware/
-    ├── prisma/
-    ├── routes/
-    ├── index.js
-    └── package.json
+task-manager/              # Project directory
+├── src/                   # React application
+├── public/                # Static assets
+├── server/                # Express API
+│   ├── lib/
+│   ├── middleware/
+│   ├── prisma/
+│   ├── routes/
+│   ├── index.js
+│   └── package.json
+├── package.json
+└── vercel.json
 ```
 
 ## Run locally
@@ -54,7 +53,7 @@ Open a terminal:
 
 ```bash
 cd task-manager/server
-cp .env.example .env
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
