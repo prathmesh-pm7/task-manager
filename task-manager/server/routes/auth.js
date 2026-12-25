@@ -13,7 +13,7 @@ router.post('/register', async (req, res) => {
         const { name, email, password } = req.body
 
         // 1. Validate required fields
-        if (!name || !email || !password) {
+        if (typeof name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !name.trim() || !email.trim() || !password) {
             return res.status(400).json({
                 success: false,
                 message: 'Name, email and password are required.'
