@@ -9,11 +9,15 @@ router.post('/', requireAuth, async (req, res) => {
         const { name, description } = req.body
 
         // 1. Validate project name
-        if (!name || typeof name !== 'string' || !name.trim()) {
+        if (typeof name !== 'string' || !name.trim() || name.trim().length > 100) {
             return res.status(400).json({
                 success: false,
-                message: 'Project name is required.'
+                message: 'Project name must contain between 1 and 100 characters.'
             })
+        }
+
+        if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 500)) {
+            return res.status(400).json({ success: false, message: 'Project description cannot exceed 500 characters.' })
         }
 
         // 2. Create project for the logged-in user
