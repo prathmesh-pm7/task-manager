@@ -1,5 +1,5 @@
 import 'dotenv/config'
-import { PrismaClient } from '../generated/prisma/client.ts'
+import { PrismaClient } from '../generated/prisma/client.js'
 import { PrismaLibSql } from '@prisma/adapter-libsql'
 
 const url = process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL
