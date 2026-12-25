@@ -50,6 +50,13 @@ async function main() {
     })
     assert.equal(registration.data.user.email, email)
 
+    // bcrypt accepts at most 72 UTF-8 bytes; login must reject longer input.
+    await request('/auth/login', {
+        method: 'POST',
+        expectedStatus: 400,
+        body: { email, password: 'x'.repeat(73) }
+    })
+
     const login = await request('/auth/login', {
         method: 'POST',
         expectedStatus: 200,
