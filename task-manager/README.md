@@ -94,7 +94,7 @@ The frontend and API are deployed as separate Vercel projects. The frontend's `v
 
 ## Verification
 
-A GitHub Actions workflow builds the frontend and validates the Prisma schema on pushes and pull requests. A successful CI run is required before merging deployment changes into `main`.
+A GitHub Actions workflow builds the frontend, validates the Prisma schema, creates a temporary SQLite database, and exercises registration, login, session checks, project CRUD and task CRUD. A successful CI run is required before merging deployment changes into `main`.
 
 ## Security notes
 
