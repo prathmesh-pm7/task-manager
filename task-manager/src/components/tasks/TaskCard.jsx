@@ -12,7 +12,7 @@ function TaskCard({ task, onEdit, onDelete, onStatusChange, pending, onDragStart
         ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(task.dueDate))
         : 'No due date'
 
-    function useAction(event, action) {
+    function runAction(event, action) {
         const menu = event.currentTarget.closest('details')
         if (menu) menu.open = false
         action(task)
@@ -26,8 +26,8 @@ function TaskCard({ task, onEdit, onDelete, onStatusChange, pending, onDragStart
                 <details className="task-menu">
                     <summary aria-label={'Actions for ' + task.title}>⋯</summary>
                     <div className="task-menu-items">
-                        <button type="button" disabled={pending} onClick={(event) => useAction(event, onEdit)}>Edit</button>
-                        <button type="button" disabled={pending} className="task-delete-button" onClick={(event) => useAction(event, onDelete)}>Delete</button>
+                        <button type="button" disabled={pending} onClick={(event) => runAction(event, onEdit)}>Edit</button>
+                        <button type="button" disabled={pending} className="task-delete-button" onClick={(event) => runAction(event, onDelete)}>Delete</button>
                     </div>
                 </details>
             </div>
