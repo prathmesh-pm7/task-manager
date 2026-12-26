@@ -1,40 +1,14 @@
-import { useEffect, useState } from 'react'
-import { apiRequest } from '../../services/api'
+import { useState } from 'react'
 import './ProjectsPage.css'
 import ConfirmDialog from '../common/ConfirmDialog'
 
-function ProjectsPage({ onOpenProject }) {
-    const [projects, setProjects] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [saving, setSaving] = useState(false)
-    const [error, setError] = useState('')
+function ProjectsPage({ workspace, onOpenProject }) {
+    const { projects, loading, loaded, pendingIds, pending, mutate } = workspace
+    const saving = !loaded || loading || pending.length > 0
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
     const [editingProject, setEditingProject] = useState(null)
     const [deleteProject, setDeleteProject] = useState(null)
-    const [deleting, setDeleting] = useState(false)
-
-    async function loadProjects() {
-        try {
-            const data = await apiRequest('/projects')
-            setError('')
-            setProjects(data.projects || [])
-        } catch (err) {
-            setError(err.message || 'Unable to load projects.')
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    useEffect(() => {
-        let active = true
-        apiRequest('/projects')
-            .then(data => { if (active) setProjects(data.projects || []) })
-            .catch(err => { if (active) setError(err.message || 'Unable to load projects.') })
-            .finally(() => { if (active) setLoading(false) })
-        return () => { active = false }
-    }, [])
-
     function resetForm() {
         setName('')
         setDescription('')
@@ -50,42 +24,18 @@ function ProjectsPage({ onOpenProject }) {
 
     async function handleSubmit(event) {
         event.preventDefault()
-        if (!name.trim()) return
-
-        try {
-            setSaving(true)
-            setError('')
-            await apiRequest(
-                editingProject ? `/projects/${editingProject.id}` : '/projects',
-                {
-                    method: editingProject ? 'PUT' : 'POST',
-                    body: JSON.stringify({ name: name.trim(), description: description.trim() })
-                }
-            )
-            resetForm()
-            await loadProjects()
-        } catch (err) {
-            setError(err.message || 'Unable to save project.')
-        } finally {
-            setSaving(false)
-        }
+        if (!name.trim() || saving) return
+        const saved = await mutate('project', editingProject ? 'edit' : 'create', editingProject?.id,
+            { name: name.trim(), description: description.trim() }, 'Project saved.')
+        if (saved) resetForm()
     }
 
-    async function confirmDelete() {
-        if (!deleteProject || deleting) return
+    function confirmDelete() {
+        if (!deleteProject || saving) return
         const project = deleteProject
-        try {
-            setDeleting(true)
-            setError('')
-            await apiRequest(`/projects/${project.id}`, { method: 'DELETE' })
-            setProjects(current => current.filter(item => item.id !== project.id))
-            if (editingProject?.id === project.id) resetForm()
-        } catch (err) {
-            setError(err.message || 'Unable to delete project.')
-        } finally {
-            setDeleting(false)
-            setDeleteProject(null)
-        }
+        setDeleteProject(null)
+        if (editingProject?.id === project.id) resetForm()
+        return mutate('project', 'delete', project.id, {}, 'Project deleted.')
     }
 
     return (
@@ -105,7 +55,7 @@ function ProjectsPage({ onOpenProject }) {
                 <label>
                     <span>Project name</span>
                     <input
-                        value={name}
+                        value={name} disabled={saving}
                         onChange={(event) => setName(event.target.value)}
                         placeholder="e.g. Portfolio website"
                         maxLength={100}
@@ -115,7 +65,7 @@ function ProjectsPage({ onOpenProject }) {
                 <label>
                     <span>Description (optional)</span>
                     <textarea
-                        value={description}
+                        value={description} disabled={saving}
                         onChange={(event) => setDescription(event.target.value)}
                         placeholder="What is this project about?"
                         maxLength={500}
@@ -124,15 +74,14 @@ function ProjectsPage({ onOpenProject }) {
                 </label>
                 <div className="project-form-actions">
                     <button type="submit" disabled={saving || !name.trim()}>
-                        {saving ? 'Saving...' : editingProject ? 'Save changes' : 'Create project'}
+                        {workspace.projectBusy ? 'Saving...' : editingProject ? 'Save changes' : 'Create project'}
                     </button>
                     {editingProject && (
-                        <button type="button" className="project-cancel-button" onClick={resetForm}>Cancel</button>
+                        <button type="button" className="project-cancel-button" disabled={saving} onClick={resetForm}>Cancel</button>
                     )}
                 </div>
             </form>
 
-            {error && <p className="dashboard-error" role="alert">{error}</p>}
 
             <div className="projects-list-heading">
                 <h2>Your projects</h2>
@@ -141,7 +90,7 @@ function ProjectsPage({ onOpenProject }) {
 
             {loading ? (
                 <p className="dashboard-message">Loading projects...</p>
-            ) : projects.length === 0 ? (
+            ) : !loaded ? <p className="dashboard-message">Workspace data is unavailable. Refresh to try again.</p> : projects.length === 0 ? (
                 <div className="dashboard-empty">
                     <h2>No projects yet</h2>
                     <p>Create a project to group related tasks, or use Inbox to capture them first.</p>
@@ -149,7 +98,7 @@ function ProjectsPage({ onOpenProject }) {
             ) : (
                 <div className="projects-grid">
                     {projects.map((project) => (
-                        <article className="project-card" key={project.id}>
+                        <article className="project-card" key={project.id} aria-busy={pendingIds.includes(project.id)}>
                             <div className="project-card-mark" aria-hidden="true">{project.name.slice(0, 1).toUpperCase()}</div>
                             <h3>{project.name}</h3>
                             <p>{project.description || 'No description added.'}</p>
@@ -159,10 +108,10 @@ function ProjectsPage({ onOpenProject }) {
                             </footer>
                             <div className="project-card-actions">
                                 <button type="button" className="project-open-button" aria-label={'Open tasks for ' + project.name}
-                                    onClick={() => onOpenProject(project.isInbox ? 'INBOX' : project.id)}>Open tasks</button>
+                                    disabled={pendingIds.includes(project.id) || project.id === "local-inbox"} onClick={() => onOpenProject(project.isInbox ? 'INBOX' : project.id)}>Open tasks</button>
                                 {!project.isInbox && <>
-                                    <button type="button" onClick={() => startEditing(project)}>Edit</button>
-                                    <button type="button" className="project-remove-button" onClick={() => setDeleteProject(project)}>Delete</button>
+                                    <button type="button" disabled={saving} onClick={() => startEditing(project)}>Edit</button>
+                                    <button type="button" className="project-remove-button" disabled={saving} onClick={() => setDeleteProject(project)}>Delete</button>
                                 </>}
                             </div>
                         </article>
@@ -171,7 +120,7 @@ function ProjectsPage({ onOpenProject }) {
             )}
             {deleteProject && <ConfirmDialog title="Delete project?"
                 description={`Delete "${deleteProject.name}" and its ${deleteProject._count?.tasks ?? 0} task(s)? This cannot be undone.`}
-                busy={deleting} onCancel={() => setDeleteProject(null)} onConfirm={confirmDelete} />}
+                busy={saving} onCancel={() => setDeleteProject(null)} onConfirm={confirmDelete} />}
         </section>
     )
 }

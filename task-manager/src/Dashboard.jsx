@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { apiRequest } from './services/api'
 import KanbanBoard from './components/tasks/KanbanBoard'
 import TaskForm from './components/tasks/TaskForm'
 import ConfirmDialog from './components/common/ConfirmDialog'
@@ -23,14 +22,11 @@ function TaskModal({ onClose, children }) {
     )
 }
 
-function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
-    const [tasks, setTasks] = useState([])
-    const [projects, setProjects] = useState([])
-    const [loading, setLoading] = useState(true)
-    const [loaded, setLoaded] = useState(false)
-    const [error, setError] = useState('')
-    const [notice, setNotice] = useState('')
-    const [refreshKey, setRefreshKey] = useState(0)
+function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenTasks }) {
+    const { tasks, projects, loading, loaded, pendingIds, projectBusy, mutate } = workspace
+    const blocked = !loaded || loading || projectBusy
+    const [failedDraft, setFailedDraft] = useState(null)
+    const [formDraft, setFormDraft] = useState(null)
     const [isFormOpen, setIsFormOpen] = useState(false)
     const [editingTask, setEditingTask] = useState(null)
     const [search, setSearch] = useState('')
@@ -40,32 +36,6 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
     const [quickTitle, setQuickTitle] = useState('')
     const [quickSaving, setQuickSaving] = useState(false)
     const [deleteTask, setDeleteTask] = useState(null)
-    const [deleting, setDeleting] = useState(false)
-    const pendingRef = useRef(new Set())
-    const [pendingIds, setPendingIds] = useState([])
-
-    useEffect(() => {
-        let active = true
-        async function fetchWorkspace() {
-            try {
-                setLoading(true)
-                setError('')
-                const [taskData, projectData] = await Promise.all([apiRequest('/tasks'), apiRequest('/projects')])
-                if (active) {
-                    setTasks(taskData.tasks || [])
-                    setProjects(projectData.projects || [])
-                    setLoaded(true)
-                }
-            } catch (err) {
-                if (active) setError(err.message || 'Unable to load your workspace.')
-            } finally {
-                if (active) setLoading(false)
-            }
-        }
-        fetchWorkspace()
-        return () => { active = false }
-    }, [refreshKey])
-
     const inboxId = projects.find(project => project.isInbox)?.id
     const normalProjects = projects.filter(project => !project.isInbox)
     const selectedProject = normalProjects.find(project => project.id === projectFilter)
@@ -95,55 +65,45 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
         setSearch(''); setStatusFilter('ALL'); setPriorityFilter('ALL'); setProjectFilter('ALL')
     }
 
-    function closeForm() { setIsFormOpen(false); setEditingTask(null) }
+    function closeForm() { setIsFormOpen(false); setEditingTask(null); setFormDraft(null) }
 
-    function onTaskSaved(task) {
+    async function onTaskSaved(payload) {
+        if (blocked || (editingTask && pendingIds.includes(editingTask.id))) return
+        const task = editingTask
         closeForm()
-        if (task) setTasks(current => current.some(item => item.id === task.id)
-            ? current.map(item => item.id === task.id ? task : item) : [task, ...current])
-        setNotice('Task saved.')
-        setRefreshKey(key => key + 1)
+        setFailedDraft(null)
+        const saved = await mutate('task', task ? 'edit' : 'create', task?.id, payload, 'Task saved.')
+        if (!saved) setFailedDraft({ task, payload })
     }
 
     async function quickCapture(event) {
         event.preventDefault()
-        if (!quickTitle.trim() || quickSaving) return
-        try {
-            setQuickSaving(true); setError(''); setNotice('')
-            const data = await apiRequest('/tasks', {
-                method: 'POST', body: JSON.stringify({ title: quickTitle.trim(), projectId: null })
-            })
-            if (data.task) setTasks(current => [data.task, ...current])
-            setQuickTitle(''); setNotice('Task added to Inbox.')
-            setRefreshKey(key => key + 1)
-        } catch (err) { setError(err.message || 'Unable to add task.') }
-        finally { setQuickSaving(false) }
+        if (!quickTitle.trim() || quickSaving || blocked) return
+        const title = quickTitle.trim()
+        setQuickSaving(true)
+        setQuickTitle('')
+        const saved = await mutate('task', 'create', null, { title, projectId: null }, 'Task added to Inbox.')
+        if (!saved) setQuickTitle(current => current || title)
+        setQuickSaving(false)
     }
 
-    async function handleStatusChange(taskId, status) {
-        if (pendingRef.current.has(taskId)) return
-        pendingRef.current.add(taskId); setPendingIds([...pendingRef.current])
-        try {
-            setError(''); setNotice('')
-            const data = await apiRequest(`/tasks/${taskId}`, {
-                method: 'PUT', body: JSON.stringify({ status })
-            })
-            setTasks(current => current.map(task => task.id === taskId ? data.task : task))
-            setNotice('Task moved to ' + statusLabels[status] + '.')
-        } catch (err) { setError(err.message || 'Unable to update task status.') }
-        finally { pendingRef.current.delete(taskId); setPendingIds([...pendingRef.current]) }
+    function handleStatusChange(taskId, status) {
+        if (blocked || pendingIds.includes(taskId)) return
+        return mutate('task', 'edit', taskId, { status }, 'Task moved to ' + statusLabels[status] + '.')
     }
 
-    async function confirmDelete() {
-        if (!deleteTask || deleting) return
+    function confirmDelete() {
+        if (!deleteTask || blocked || pendingIds.includes(deleteTask.id)) return
         const task = deleteTask
-        try {
-            setDeleting(true); setError(''); setNotice('')
-            await apiRequest(`/tasks/${task.id}`, { method: 'DELETE' })
-            setTasks(current => current.filter(item => item.id !== task.id))
-            setNotice('Task deleted.')
-        } catch (err) { setError(err.message || 'Unable to delete task.') }
-        finally { setDeleting(false); setDeleteTask(null) }
+        setDeleteTask(null)
+        return mutate('task', 'delete', task.id, {}, 'Task deleted.')
+    }
+
+    function restoreDraft() {
+        setEditingTask(failedDraft.task)
+        setFormDraft(failedDraft.payload)
+        setFailedDraft(null)
+        setIsFormOpen(true)
     }
 
     const title = showStats ? 'Workspace overview' : (projectLabel || 'My Tasks')
@@ -155,11 +115,9 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
                     <h1>{title}</h1>
                     <p>{showStats ? 'Your task summary and a quick place to capture work.' : (projectLabel ? 'Tasks in this project.' : 'Organize and manage all your tasks.')}</p>
                 </div>
-                <button type="button" className="create-task-button" onClick={() => { setEditingTask(null); setIsFormOpen(true) }}>+ Create task</button>
+                <button type="button" className="create-task-button" disabled={blocked} onClick={() => { setEditingTask(null); setIsFormOpen(true) }}>+ Create task</button>
             </div>
-
-            {error && <p className="dashboard-error" role="alert">{error} <button type="button" className="retry-button" onClick={() => setRefreshKey(key => key + 1)}>Retry loading</button></p>}
-            {notice && <p className="dashboard-notice" role="status">{notice}</p>}
+            {failedDraft && <button className="restore-draft" type="button" disabled={blocked} onClick={restoreDraft}>Restore unsaved task draft</button>}
             {loading && !loaded ? <p className="dashboard-message" role="status">Loading your workspace...</p> : !loaded ? (
                 <p className="dashboard-message">Workspace data is unavailable. You can try again.</p>
             ) : showStats ? (
@@ -175,7 +133,7 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
                         <div>
                             <input id="quick-task-title" placeholder="What do you need to do?" value={quickTitle}
                                 maxLength={120} onChange={event => setQuickTitle(event.target.value)} />
-                            <button type="submit" disabled={quickSaving || !quickTitle.trim()}>{quickSaving ? 'Adding…' : 'Add to Inbox'}</button>
+                            <button type="submit" disabled={blocked || quickSaving || !quickTitle.trim()}>{quickSaving ? 'Saving…' : 'Add to Inbox'}</button>
                         </div>
                         <p>No project required. You can organize this task later.</p>
                     </form>
@@ -184,9 +142,9 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
                         {tasks.length === 0 ? <div className="dashboard-empty"><h2>Your task board is clear.</h2><p>Add your first task to Inbox.</p></div> : (
                             <ul className="recent-list">
                                 {tasks.slice(0, 6).map(task => (
-                                    <li key={task.id}><div><h3>{task.title}</h3><p>{task.project?.name || 'Inbox'}</p></div>
+                                    <li key={task.id} aria-busy={pendingIds.includes(task.id)}><div><h3>{task.title}</h3><p>{task.project?.name || 'Inbox'}</p></div>
                                         <span>{statusLabels[task.status] || task.status}</span>
-                                        <button type="button" onClick={() => { setEditingTask(task); setIsFormOpen(true) }}>Edit</button></li>
+                                        <button type="button" disabled={blocked || pendingIds.includes(task.id)} onClick={() => { setEditingTask(task); setIsFormOpen(true) }}>Edit</button></li>
                                 ))}
                             </ul>
                         )}
@@ -211,11 +169,11 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
                     </section>
                     {tasks.length === 0 ? (
                         <div className="dashboard-empty"><h2>Your task board is clear.</h2><p>Create your first task. A project is optional.</p>
-                            <button type="button" onClick={() => setIsFormOpen(true)}>Create your first task</button></div>
+                            <button type="button" disabled={blocked} onClick={() => setIsFormOpen(true)}>Create your first task</button></div>
                     ) : filteredTasks.length === 0 ? (
                         <div className="dashboard-empty"><h2>No matching tasks</h2><p>Try changing your search or filters.</p><button type="button" onClick={clearFilters}>Clear filters</button></div>
                     ) : (
-                        <KanbanBoard tasks={filteredTasks} pendingIds={pendingIds} onEdit={task => { setEditingTask(task); setIsFormOpen(true) }}
+                        <KanbanBoard tasks={filteredTasks} pendingIds={blocked ? tasks.map(task => task.id) : pendingIds} onEdit={task => { setEditingTask(task); setIsFormOpen(true) }}
                             onDelete={setDeleteTask} onStatusChange={handleStatusChange} />
                     )}
                 </>
@@ -223,11 +181,11 @@ function Dashboard({ showStats = true, initialProjectId = '', onOpenTasks }) {
 
             {isFormOpen && <TaskModal onClose={closeForm}>
                 <TaskForm key={editingTask?.id || 'new-task'} projects={projects} projectsLoading={loading}
-                    initialTask={editingTask} defaultProjectId={selectedProject?.id || ''} onTaskCreated={onTaskSaved} />
+                    initialTask={editingTask} draft={formDraft} disabled={blocked} defaultProjectId={selectedProject?.id || ''} onTaskCreated={onTaskSaved} />
             </TaskModal>}
 
             {deleteTask && <ConfirmDialog title="Delete task?" description={`Delete "${deleteTask.title}"? This cannot be undone.`}
-                busy={deleting} onCancel={() => setDeleteTask(null)} onConfirm={confirmDelete} />}
+                busy={blocked || pendingIds.includes(deleteTask.id)} onCancel={() => setDeleteTask(null)} onConfirm={confirmDelete} />}
         </div>
     )
 }

@@ -1,50 +1,24 @@
 import { useState } from 'react'
-import { apiRequest } from '../../services/api'
 import './TaskForm.css'
 
-function TaskForm({ projects, projectsLoading = false, initialTask = null, defaultProjectId = '', onTaskCreated }) {
-    const [title, setTitle] = useState(initialTask?.title ?? '')
-    const [description, setDescription] = useState(initialTask?.description ?? '')
-    const selectedProjectId = initialTask?.projectId ?? defaultProjectId
-    const [projectId, setProjectId] = useState(projects.some(project => project.id === selectedProjectId && project.isInbox) ? '' : selectedProjectId)
-    const [priority, setPriority] = useState(initialTask?.priority ?? 'MEDIUM')
+function TaskForm({ projects, projectsLoading = false, initialTask = null, draft = null, disabled = false, defaultProjectId = '', onTaskCreated }) {
+    const [title, setTitle] = useState(draft?.title ?? initialTask?.title ?? '')
+    const [description, setDescription] = useState(draft?.description ?? initialTask?.description ?? '')
+    const selectedProjectId = draft ? (draft.projectId || '') : initialTask?.projectId ?? defaultProjectId
+    const [projectId, setProjectId] = useState(projects.some(project => project.id === selectedProjectId && !project.isInbox) ? selectedProjectId : '')
+    const [priority, setPriority] = useState(draft?.priority ?? initialTask?.priority ?? 'MEDIUM')
     const [dueDate, setDueDate] = useState(
-        initialTask?.dueDate ? new Date(initialTask.dueDate).toISOString().slice(0, 10) : ''
+        draft ? (draft.dueDate || '') : initialTask?.dueDate ? new Date(initialTask.dueDate).toISOString().slice(0, 10) : ''
     )
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState(null)
     const isEditing = Boolean(initialTask)
 
-    const handleSubmit = async (event) => {
+    const handleSubmit = (event) => {
         event.preventDefault()
-
-        try {
-            setLoading(true)
-            setError(null)
-
-            const payload = {
-                title: title.trim(),
-                description,
-                priority,
-                dueDate: dueDate || null,
-                projectId: projectId || null,
-                ...(!isEditing && { status: 'TODO' })
-            }
-
-            const result = await apiRequest(
-                isEditing ? `/tasks/${initialTask.id}` : '/tasks',
-                {
-                    method: isEditing ? 'PUT' : 'POST',
-                    body: JSON.stringify(payload)
-                }
-            )
-
-            onTaskCreated(result.task)
-        } catch (err) {
-            setError(err.message)
-        } finally {
-            setLoading(false)
-        }
+        if (disabled || !title.trim()) return
+        onTaskCreated({
+            title: title.trim(), description, priority, dueDate: dueDate || null,
+            projectId: projectId || null, ...(!isEditing && { status: 'TODO' })
+        })
     }
 
     return (
@@ -119,10 +93,8 @@ function TaskForm({ projects, projectsLoading = false, initialTask = null, defau
                 </div>
             </div>
 
-            {error && <p className="error-message" role="alert">{error}</p>}
-
-            <button type="submit" disabled={loading || !title.trim()}>
-                {loading ? 'Saving...' : isEditing ? 'Save changes' : 'Create task'}
+            <button type="submit" disabled={disabled || !title.trim()}>
+                {isEditing ? 'Save changes' : 'Create task'}
             </button>
         </form>
     )
