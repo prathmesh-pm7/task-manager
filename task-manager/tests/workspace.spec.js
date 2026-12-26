@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { emptyWorkspace, workspaceReducer, optimisticWorkspace } from '../src/services/workspaceState.js'
+import { localDay, nextDay, planningGroups } from '../src/services/planning.js'
 
 test('registration, quick Inbox capture, project boards, task editing, drag/drop and safe deletion', async ({ page }) => {
     test.setTimeout(90_000)
@@ -250,4 +251,103 @@ test('optimistic layers reconcile temporary IDs and independent concurrent mutat
     expect(optimisticWorkspace(state).tasks.map(item => item.id)).toEqual([task.id])
     state = workspaceReducer(state, { type: 'failure', op: remove, error: 'failed' })
     expect(optimisticWorkspace(state).tasks).toHaveLength(2)
+})
+
+test('planning groups use calendar dates, not UTC instants, and omit completed and undated tasks', () => {
+    const tasks = [
+        { id: 'overdue', title: 'Overdue', dueDate: '2026-12-25T00:00:00.000Z', status: 'TODO', priority: 'HIGH' },
+        { id: 'today', title: 'Today', dueDate: '2026-12-26T00:00:00.000Z', status: 'IN_PROGRESS', priority: 'MEDIUM' },
+        { id: 'tomorrow', title: 'Tomorrow', dueDate: '2026-12-27', status: 'TODO', priority: 'LOW' },
+        { id: 'future', title: 'Future', dueDate: '2027-01-01', status: 'TODO', priority: 'HIGH' },
+        { id: 'completed', title: 'Completed', dueDate: '2026-12-26', status: 'DONE' },
+        { id: 'undated', title: 'Undated', dueDate: null, status: 'TODO' }
+    ]
+    const today = localDay(new Date(2026, 11, 26, 23, 59))
+    expect(today).toBe('2026-12-26')
+    expect(nextDay('2026-12-31')).toBe('2027-01-01')
+    expect(nextDay('2028-02-28')).toBe('2028-02-29')
+    expect(planningGroups(tasks, today, 'today').map(group => group.tasks.map(task => task.id))).toEqual([['overdue'], ['today']])
+    expect(planningGroups(tasks, today, 'upcoming').map(group => group.tasks.map(task => task.id))).toEqual([['tomorrow'], ['future']])
+    expect(planningGroups(tasks, '2026-12-27', 'today').map(group => group.tasks.map(task => task.id))).toEqual([['overdue', 'today'], ['tomorrow']])
+})
+
+test('Today, Upcoming and Inbox support planning, optimistic completion, and rescheduling', async ({ page }) => {
+    test.setTimeout(90_000)
+    const email = 'planning-' + Date.now() + '@example.com'
+    const password = 'Browser-test-password-123'
+    const today = await page.evaluate(() => {
+        const date = new Date()
+        return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+    })
+    const tomorrow = nextDay(today)
+    const prior = new Date(today + 'T00:00:00.000Z')
+    prior.setUTCDate(prior.getUTCDate() - 1)
+    const yesterday = prior.toISOString().slice(0, 10)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await page.getByLabel('Full name').fill('Planning UI test')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByLabel('Confirm password').fill(password)
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Account created successfully!', { exact: false })).toBeVisible()
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible()
+    await page.getByLabel('Quick capture').fill('Unscheduled task')
+    await page.getByRole('button', { name: 'Add to Inbox' }).click()
+    await expect(page.getByText('Task added to Inbox.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
+    await expect(page.getByText('You’re all caught up.')).toBeVisible()
+    await page.getByRole('button', { name: '+ Create task', exact: true }).click()
+    await expect(page.getByLabel('Due date')).toHaveValue(today)
+    await page.getByLabel('Task title').fill('Due today')
+    await page.getByRole('dialog').getByRole('button', { name: 'Create task', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Due today' }).getByRole('heading', { name: 'Due today', exact: true, level: 3 })).toBeVisible()
+    await expect(page.getByText('Task saved.')).toBeVisible()
+    await page.getByRole('button', { name: '+ Create task', exact: true }).click()
+    await page.getByLabel('Task title').fill('Past due')
+    await page.getByLabel('Due date').fill(yesterday)
+    await page.getByRole('dialog').getByRole('button', { name: 'Create task', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Overdue' }).getByRole('heading', { name: 'Past due' })).toBeVisible()
+    await expect(page.getByText('Task saved.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Unscheduled task' })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Upcoming', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Upcoming', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '+ Create task', exact: true }).click()
+    await expect(page.getByLabel('Due date')).toHaveValue(tomorrow)
+    await page.getByLabel('Task title').fill('Future plan')
+    await page.getByRole('dialog').getByRole('button', { name: 'Create task', exact: true }).click()
+    await expect(page.getByRole('region', { name: 'Tomorrow' }).getByRole('heading', { name: 'Future plan' })).toBeVisible()
+    await expect(page.getByText('Task saved.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    await page.getByRole('button', { name: 'Complete Past due' }).click()
+    await expect(page.getByRole('heading', { name: 'Past due' })).toHaveCount(0)
+    await expect(page.getByText('Task moved to Completed.')).toBeVisible()
+    await page.getByLabel('Actions for Due today').click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await page.getByLabel('Due date').fill(tomorrow)
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await expect(page.getByRole('heading', { name: 'Due today', level: 3 })).toHaveCount(0)
+    await expect(page.getByText('Task saved.')).toBeVisible()
+    await expect(page.getByText('You’re all caught up.')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Upcoming', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Due today', level: 3 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Future plan' })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Upcoming', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Future plan' })).toBeVisible()
+    await page.getByRole('button', { name: 'Inbox', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Inbox', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Unscheduled task' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Past due' })).toBeVisible()
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.getByRole('button', { name: 'Upcoming', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Future plan' })).toBeVisible()
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true)
 })

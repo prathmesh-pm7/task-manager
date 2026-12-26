@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import KanbanBoard from './components/tasks/KanbanBoard'
 import TaskForm from './components/tasks/TaskForm'
 import ConfirmDialog from './components/common/ConfirmDialog'
+import PlanningList from './components/tasks/PlanningList'
+import { formatDay, localDay, nextDay, planningGroups } from './services/planning'
 import './Dashboard.css'
 
 const statusLabels = { TODO: 'To do', IN_PROGRESS: 'In progress', DONE: 'Completed' }
@@ -22,9 +24,16 @@ function TaskModal({ onClose, children }) {
     )
 }
 
-function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenTasks }) {
+function Dashboard({ workspace, showStats = true, initialProjectId = '', dateView = '', fixedInbox = false, onOpenTasks, onNavigate }) {
     const { tasks, projects, loading, loaded, pendingIds, projectBusy, mutate } = workspace
     const blocked = !loaded || loading || projectBusy
+    const [today, setToday] = useState(localDay)
+    useEffect(() => {
+        function updateDay() { setToday(localDay()) }
+        const timer = window.setInterval(updateDay, 60000)
+        window.addEventListener('focus', updateDay)
+        return () => { window.clearInterval(timer); window.removeEventListener('focus', updateDay) }
+    }, [])
     const [failedDraft, setFailedDraft] = useState(null)
     const [formDraft, setFormDraft] = useState(null)
     const [isFormOpen, setIsFormOpen] = useState(false)
@@ -55,14 +64,12 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenT
     }, [tasks, search, statusFilter, priorityFilter, projectFilter, inboxId])
 
     const stats = useMemo(() => ({
-        total: tasks.length,
         inProgress: tasks.filter(task => task.status === 'IN_PROGRESS').length,
-        completed: tasks.filter(task => task.status === 'DONE').length,
-        highPriority: tasks.filter(task => task.priority === 'HIGH' && task.status !== 'DONE').length
+        completed: tasks.filter(task => task.status === 'DONE').length
     }), [tasks])
 
     function clearFilters() {
-        setSearch(''); setStatusFilter('ALL'); setPriorityFilter('ALL'); setProjectFilter('ALL')
+        setSearch(''); setStatusFilter('ALL'); setPriorityFilter('ALL'); setProjectFilter(fixedInbox ? 'INBOX' : 'ALL')
     }
 
     function closeForm() { setIsFormOpen(false); setEditingTask(null); setFormDraft(null) }
@@ -106,16 +113,23 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenT
         setIsFormOpen(true)
     }
 
-    const title = showStats ? 'Workspace overview' : (projectLabel || 'My Tasks')
+    const title = showStats ? 'Workspace overview' : dateView === 'today' ? 'Today' : dateView === 'upcoming' ? 'Upcoming' : (projectLabel || 'My Tasks')
+    const description = showStats ? 'Your task summary and a quick place to capture work.'
+        : dateView === 'today' ? formatDay(today) + ' · Your due and overdue tasks.'
+        : dateView === 'upcoming' ? 'Plan ahead with your scheduled tasks.'
+        : projectLabel ? 'Tasks in this project.' : 'Organize and manage all your tasks.'
+    const todayCount = planningGroups(tasks, today, 'today').reduce((sum, group) => sum + group.tasks.length, 0)
+    const upcomingCount = planningGroups(tasks, today, 'upcoming').reduce((sum, group) => sum + group.tasks.length, 0)
+    const createTask = () => { setEditingTask(null); setFormDraft(null); setIsFormOpen(true) }
 
     return (
         <div className="dashboard">
             <div className="dashboard-header">
                 <div>
                     <h1>{title}</h1>
-                    <p>{showStats ? 'Your task summary and a quick place to capture work.' : (projectLabel ? 'Tasks in this project.' : 'Organize and manage all your tasks.')}</p>
+                    <p>{description}</p>
                 </div>
-                <button type="button" className="create-task-button" disabled={blocked} onClick={() => { setEditingTask(null); setIsFormOpen(true) }}>+ Create task</button>
+                <button type="button" className="create-task-button" disabled={blocked} onClick={createTask}>+ Create task</button>
             </div>
             {failedDraft && <button className="restore-draft" type="button" disabled={blocked} onClick={restoreDraft}>Restore unsaved task draft</button>}
             {loading && !loaded ? <p className="dashboard-message" role="status">Loading your workspace...</p> : !loaded ? (
@@ -123,10 +137,10 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenT
             ) : showStats ? (
                 <>
                     <section className="dashboard-stats" aria-label="Task summary">
-                        <article className="stat-card"><span>Total tasks</span><strong>{stats.total}</strong></article>
+                        <button type="button" className="stat-card stat-link" aria-label="Open Today" onClick={() => onNavigate('today')}><span>Due & overdue</span><strong>{todayCount}</strong></button>
+                        <button type="button" className="stat-card stat-link" aria-label="Open Upcoming" onClick={() => onNavigate('upcoming')}><span>Upcoming</span><strong>{upcomingCount}</strong></button>
                         <article className="stat-card"><span>In progress</span><strong>{stats.inProgress}</strong></article>
                         <article className="stat-card"><span>Completed</span><strong>{stats.completed}</strong></article>
-                        <article className="stat-card"><span>High priority open</span><strong>{stats.highPriority}</strong></article>
                     </section>
                     <form className="quick-capture" onSubmit={quickCapture}>
                         <label htmlFor="quick-task-title">Quick capture</label>
@@ -150,12 +164,16 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenT
                         )}
                     </section>
                 </>
+            ) : dateView ? (
+                <PlanningList tasks={tasks} today={today} view={dateView} pendingIds={pendingIds} blocked={blocked}
+                    onEdit={task => { setEditingTask(task); setIsFormOpen(true) }} onDelete={setDeleteTask}
+                    onStatusChange={handleStatusChange} onCreate={createTask} />
             ) : (
                 <>
                     <section className="task-toolbar" aria-label="Search and filter tasks">
                         <input type="search" value={search} onChange={event => setSearch(event.target.value)}
                             placeholder="Search tasks, descriptions or projects..." aria-label="Search tasks" />
-                        <select aria-label="Filter by project" value={projectFilter} onChange={event => setProjectFilter(event.target.value)}>
+                        <select aria-label="Filter by project" disabled={fixedInbox} value={projectFilter} onChange={event => setProjectFilter(event.target.value)}>
                             <option value="ALL">All projects</option><option value="INBOX">Inbox</option>
                             {normalProjects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}
                             {projectFilter !== 'ALL' && projectFilter !== 'INBOX' && !selectedProject && <option value={projectFilter}>Project unavailable</option>}
@@ -167,8 +185,8 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenT
                             <option value="ALL">All priorities</option><option value="HIGH">High priority</option><option value="MEDIUM">Medium priority</option><option value="LOW">Low priority</option>
                         </select>
                     </section>
-                    {tasks.length === 0 ? (
-                        <div className="dashboard-empty"><h2>Your task board is clear.</h2><p>Create your first task. A project is optional.</p>
+                    {tasks.length === 0 || (fixedInbox && !tasks.some(task => task.projectId === inboxId)) ? (
+                        <div className="dashboard-empty"><h2>{fixedInbox ? 'Your Inbox is clear.' : 'Your task board is clear.'}</h2><p>{fixedInbox ? 'Capture a task here and organize it later.' : 'Create your first task. A project is optional.'}</p>
                             <button type="button" disabled={blocked} onClick={() => setIsFormOpen(true)}>Create your first task</button></div>
                     ) : filteredTasks.length === 0 ? (
                         <div className="dashboard-empty"><h2>No matching tasks</h2><p>Try changing your search or filters.</p><button type="button" onClick={clearFilters}>Clear filters</button></div>
@@ -181,7 +199,7 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', onOpenT
 
             {isFormOpen && <TaskModal onClose={closeForm}>
                 <TaskForm key={editingTask?.id || 'new-task'} projects={projects} projectsLoading={loading}
-                    initialTask={editingTask} draft={formDraft} disabled={blocked} defaultProjectId={selectedProject?.id || ''} onTaskCreated={onTaskSaved} />
+                    initialTask={editingTask} draft={formDraft} disabled={blocked} defaultDueDate={dateView === 'today' ? today : dateView === 'upcoming' ? nextDay(today) : ''} defaultProjectId={selectedProject?.id || ''} onTaskCreated={onTaskSaved} />
             </TaskModal>}
 
             {deleteTask && <ConfirmDialog title="Delete task?" description={`Delete "${deleteTask.title}"? This cannot be undone.`}

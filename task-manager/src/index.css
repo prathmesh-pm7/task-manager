@@ -2,28 +2,32 @@
   font-family: system-ui, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.5;
-  color: #edf0f9;
-  background: #10121b;
+  color: #eef5f3;
+  background: #10191b;
   color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --ink: #edf0f9;
-  --muted: #b2b7ca;
-  --accent: #6765d7;
-  --accent-hover: #5553c4;
-  --accent-soft: #c0bfff;
+  --muted: #b1c7c4;
+  --accent: #287b73;
+  --accent-hover: #205f59;
+  --accent-soft: #a4e8df;
+  --accent-rgb: 40, 123, 115;
+  --accent-tint: 164, 232, 223;
+  --surface: #1c2c30;
+  --surface-rgb: 28, 44, 48;
   --glass: rgba(255, 255, 255, .055);
-  --glass-border: rgba(220, 225, 255, .14);
-  --field: #1a1e2b;
+  --glass-border: rgba(205, 235, 230, .15);
+  --field: #172629;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: radial-gradient(ellipse at 8% 0%, #343454 0%, transparent 50%),
-    radial-gradient(ellipse at 100% 100%, #202942 0%, transparent 45%), #10121b;
+  background: radial-gradient(ellipse at 8% 0%, #234744 0%, transparent 50%),
+    radial-gradient(ellipse at 100% 100%, #203b43 0%, transparent 45%), #10121b;
   background-attachment: fixed;
 }
 #root { min-height: 100vh; width: 100%; }
@@ -34,7 +38,7 @@ button { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
 select option { color: var(--ink); background: var(--field); }
-::selection { background: #5353a4; color: white; }
+::selection { background: #287b73; color: white; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
