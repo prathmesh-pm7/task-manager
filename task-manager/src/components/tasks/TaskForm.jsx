@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { apiRequest } from '../../services/api'
 import './TaskForm.css'
 
-function TaskForm({ projects, initialTask = null, onTaskCreated }) {
+function TaskForm({ projects, projectsLoading = false, initialTask = null, defaultProjectId = '', onTaskCreated }) {
     const [title, setTitle] = useState(initialTask?.title ?? '')
     const [description, setDescription] = useState(initialTask?.description ?? '')
-    const [projectId, setProjectId] = useState(initialTask?.projectId ?? '')
+    const selectedProjectId = initialTask?.projectId ?? defaultProjectId
+    const [projectId, setProjectId] = useState(projects.some(project => project.id === selectedProjectId && project.isInbox) ? '' : selectedProjectId)
     const [priority, setPriority] = useState(initialTask?.priority ?? 'MEDIUM')
     const [dueDate, setDueDate] = useState(
         initialTask?.dueDate ? new Date(initialTask.dueDate).toISOString().slice(0, 10) : ''
@@ -26,10 +27,11 @@ function TaskForm({ projects, initialTask = null, onTaskCreated }) {
                 description,
                 priority,
                 dueDate: dueDate || null,
-                ...(!isEditing && { projectId, status: 'TODO' })
+                projectId: projectId || null,
+                ...(!isEditing && { status: 'TODO' })
             }
 
-            await apiRequest(
+            const result = await apiRequest(
                 isEditing ? `/tasks/${initialTask.id}` : '/tasks',
                 {
                     method: isEditing ? 'PUT' : 'POST',
@@ -37,7 +39,7 @@ function TaskForm({ projects, initialTask = null, onTaskCreated }) {
                 }
             )
 
-            onTaskCreated()
+            onTaskCreated(result.task)
         } catch (err) {
             setError(err.message)
         } finally {
@@ -59,6 +61,7 @@ function TaskForm({ projects, initialTask = null, onTaskCreated }) {
                     type="text"
                     maxLength={120}
                     placeholder="e.g. Complete project documentation"
+                    autoFocus
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
                     required
@@ -76,22 +79,20 @@ function TaskForm({ projects, initialTask = null, onTaskCreated }) {
                 />
             </div>
 
-            {!isEditing && (
-                <div className="form-group">
-                    <label htmlFor="task-project">Project</label>
-                    <select
-                        id="task-project"
-                        value={projectId}
-                        onChange={(event) => setProjectId(event.target.value)}
-                        required
-                    >
-                        <option value="">Select a project</option>
-                        {projects.map((project) => (
-                            <option key={project.id} value={project.id}>{project.name}</option>
-                        ))}
-                    </select>
-                </div>
-            )}
+            <div className="form-group">
+                <label htmlFor="task-project">Project (optional)</label>
+                <select id="task-project" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+                    <option value="">Inbox (no project)</option>
+                    {projects.filter(project => !project.isInbox).map(project => (
+                        <option key={project.id} value={project.id}>{project.name}</option>
+                    ))}
+                    {initialTask?.project && projectId && !projects.some(project => project.id === projectId) && (
+                        <option value={projectId}>{initialTask.project.name}</option>
+                    )}
+                </select>
+                {projectsLoading ? <p className="form-hint" role="status">Loading projects… You can still capture a task in Inbox.</p>
+                    : <p className="form-hint">Leave this as Inbox to organize the task later.</p>}
+            </div>
 
             <div className="form-row">
                 <div className="form-group">
@@ -120,13 +121,9 @@ function TaskForm({ projects, initialTask = null, onTaskCreated }) {
 
             {error && <p className="error-message" role="alert">{error}</p>}
 
-            <button type="submit" disabled={loading || (!isEditing && projects.length === 0)}>
+            <button type="submit" disabled={loading || !title.trim()}>
                 {loading ? 'Saving...' : isEditing ? 'Save changes' : 'Create task'}
             </button>
-
-            {!isEditing && projects.length === 0 && (
-                <p className="form-hint">Create a project before adding a task.</p>
-            )}
         </form>
     )
 }

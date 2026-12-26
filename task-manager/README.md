@@ -11,13 +11,15 @@ https://task-manager-web-psi.vercel.app/?utm_source=chatgpt.com
 - Account registration and login with bcrypt password hashing.
 - Database-backed sessions stored as HTTP-only cookies.
 - Private projects and tasks scoped to the authenticated user.
+- Quick capture into a private Inbox without creating a project first.
+- Distinct dashboard overview and project-filtered task boards.
 - Create, edit and delete tasks.
-- Move tasks between To Do, In Progress and Completed.
+- Move tasks between To Do, In Progress and Completed via drag-and-drop or accessible status controls.
 - Set task priority and due dates.
 - Search tasks by title, description or project.
 - Filter by task status and priority.
 - Dashboard summary statistics.
-- Create, edit and delete projects (project deletion also removes its tasks).
+- Create, edit, open and delete projects, with in-app confirmation for deletion (project deletion also removes its tasks).
 - Responsive dashboard and form layouts.
 
 ## Technology

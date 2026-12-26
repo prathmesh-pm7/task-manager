@@ -72,3 +72,9 @@
         min-height: 180px;
     }
 }
+
+.kanban-help { font-size: 12px !important; color: #a5a9bd; margin: 0 0 10px !important; }
+.kanban-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kanban-column { min-height: 270px; padding: 14px; }
+.kanban-column.is-drop-target { outline: 2px solid #a5b4fc; background: rgba(99,102,241,.16); }
+@media(max-width: 1000px) { .kanban-board { grid-template-columns: 1fr; } .kanban-column { min-height: 165px; } }

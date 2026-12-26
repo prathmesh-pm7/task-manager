@@ -1,6 +1,7 @@
 import express from 'express'
 import prisma from '../lib/prisma.js'
 import { requireAuth } from '../middleware/auth.js'
+import { isInboxProject, presentProject } from '../lib/inbox.js'
 
 const router = express.Router()
 // POST /api/projects
@@ -36,7 +37,7 @@ router.post('/', requireAuth, async (req, res) => {
         return res.status(201).json({
             success: true,
             message: 'Project created successfully!',
-            project
+            project: presentProject(project)
         })
 
     } catch (error) {
@@ -70,7 +71,7 @@ router.get('/', requireAuth, async (req, res) => {
         return res.status(200).json({
             success: true,
             count: projects.length,
-            projects
+            projects: projects.map(presentProject)
         })
 
     } catch (error) {
@@ -133,6 +134,10 @@ router.put('/:id', requireAuth, async (req, res) => {
                 success: false,
                 message: 'Project not found.'
             })
+        }
+
+        if (isInboxProject(existingProject.id, req.user.id)) {
+            return res.status(409).json({ success: false, message: 'Inbox is a built-in project and cannot be renamed.' })
         }
 
         const data = {}
@@ -206,6 +211,10 @@ router.delete('/:id', requireAuth, async (req, res) => {
                 success: false,
                 message: 'Project not found.'
             })
+        }
+
+        if (isInboxProject(project.id, req.user.id)) {
+            return res.status(409).json({ success: false, message: 'Inbox is a built-in project and cannot be deleted.' })
         }
 
         await prisma.project.delete({ where: { id } })

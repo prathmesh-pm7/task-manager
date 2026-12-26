@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../../services/api'
 import './ProjectsPage.css'
+import ConfirmDialog from '../common/ConfirmDialog'
 
-function ProjectsPage() {
+function ProjectsPage({ onOpenProject }) {
     const [projects, setProjects] = useState([])
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
@@ -10,6 +11,8 @@ function ProjectsPage() {
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
     const [editingProject, setEditingProject] = useState(null)
+    const [deleteProject, setDeleteProject] = useState(null)
+    const [deleting, setDeleting] = useState(false)
 
     async function loadProjects() {
         try {
@@ -68,19 +71,20 @@ function ProjectsPage() {
         }
     }
 
-    async function handleDelete(project) {
-        const confirmed = window.confirm(
-            `Delete "${project.name}" and its ${project._count?.tasks ?? 0} task(s)? This cannot be undone.`
-        )
-        if (!confirmed) return
-
+    async function confirmDelete() {
+        if (!deleteProject || deleting) return
+        const project = deleteProject
         try {
+            setDeleting(true)
             setError('')
             await apiRequest(`/projects/${project.id}`, { method: 'DELETE' })
-            setProjects((current) => current.filter((item) => item.id !== project.id))
+            setProjects(current => current.filter(item => item.id !== project.id))
             if (editingProject?.id === project.id) resetForm()
         } catch (err) {
             setError(err.message || 'Unable to delete project.')
+        } finally {
+            setDeleting(false)
+            setDeleteProject(null)
         }
     }
 
@@ -88,7 +92,6 @@ function ProjectsPage() {
         <section className="projects-page">
             <header className="projects-header">
                 <div>
-                    <p className="dashboard-eyebrow">YOUR WORKSPACE</p>
                     <h1>Projects</h1>
                     <p>Group related tasks and keep each piece of work organized.</p>
                 </div>
@@ -97,7 +100,7 @@ function ProjectsPage() {
             <form className="project-create-form" onSubmit={handleSubmit}>
                 <div>
                     <h2>{editingProject ? 'Edit project' : 'Create a project'}</h2>
-                    <p>{editingProject ? 'Update the name or description for this project.' : 'Start with a name. You can add tasks to it from your task board.'}</p>
+                    <p>{editingProject ? 'Update the name or description for this project.' : 'Projects are optional. Use them to group related work.'}</p>
                 </div>
                 <label>
                     <span>Project name</span>
@@ -141,7 +144,7 @@ function ProjectsPage() {
             ) : projects.length === 0 ? (
                 <div className="dashboard-empty">
                     <h2>No projects yet</h2>
-                    <p>Create your first project above to start organizing tasks.</p>
+                    <p>Create a project to group related tasks, or use Inbox to capture them first.</p>
                 </div>
             ) : (
                 <div className="projects-grid">
@@ -155,13 +158,20 @@ function ProjectsPage() {
                                 <span>Created {new Date(project.createdAt).toLocaleDateString()}</span>
                             </footer>
                             <div className="project-card-actions">
-                                <button type="button" onClick={() => startEditing(project)}>Edit</button>
-                                <button type="button" className="project-remove-button" onClick={() => handleDelete(project)}>Delete</button>
+                                <button type="button" className="project-open-button" aria-label={'Open tasks for ' + project.name}
+                                    onClick={() => onOpenProject(project.isInbox ? 'INBOX' : project.id)}>Open tasks</button>
+                                {!project.isInbox && <>
+                                    <button type="button" onClick={() => startEditing(project)}>Edit</button>
+                                    <button type="button" className="project-remove-button" onClick={() => setDeleteProject(project)}>Delete</button>
+                                </>}
                             </div>
                         </article>
                     ))}
                 </div>
             )}
+            {deleteProject && <ConfirmDialog title="Delete project?"
+                description={`Delete "${deleteProject.name}" and its ${deleteProject._count?.tasks ?? 0} task(s)? This cannot be undone.`}
+                busy={deleting} onCancel={() => setDeleteProject(null)} onConfirm={confirmDelete} />}
         </section>
     )
 }

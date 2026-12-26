@@ -1,6 +1,7 @@
 import express from 'express'
 import prisma from '../lib/prisma.js'
 import { requireAuth } from '../middleware/auth.js'
+import { resolveTaskProject } from '../lib/inbox.js'
 
 const router = express.Router()
 
@@ -31,10 +32,10 @@ router.post('/', requireAuth, async (req, res) => {
         }
 
         // 2. Validate project ID
-        if (typeof projectId !== 'string' || !projectId.trim()) {
+        if (projectId !== undefined && projectId !== null && projectId !== '' && (typeof projectId !== 'string' || !projectId.trim())) {
             return res.status(400).json({
                 success: false,
-                message: 'Project ID is required.'
+                message: 'Project ID is invalid.'
             })
         }
 
@@ -58,21 +59,6 @@ router.post('/', requireAuth, async (req, res) => {
             })
         }
 
-        // 5. Check project ownership
-        const project = await prisma.project.findFirst({
-            where: {
-                id: projectId,
-                userId: req.user.id
-            }
-        })
-
-        if (!project) {
-            return res.status(404).json({
-                success: false,
-                message: 'Project not found.'
-            })
-        }
-
         // 6. Validate due date
         let parsedDueDate = null
 
@@ -91,6 +77,10 @@ router.post('/', requireAuth, async (req, res) => {
             return res.status(400).json({ success: false, message: 'Task description cannot exceed 2000 characters.' })
         }
 
+        // Resolve an optional project only after validating the task. A blank project uses Inbox.
+        const project = await resolveTaskProject(projectId, req.user.id)
+        if (!project) return res.status(404).json({ success: false, message: 'Project not found.' })
+
         // 7. Create task
         const task = await prisma.task.create({
             data: {
@@ -102,8 +92,9 @@ router.post('/', requireAuth, async (req, res) => {
                 status: status ?? 'TODO',
                 priority: priority ?? 'MEDIUM',
                 dueDate: parsedDueDate,
-                projectId
-            }
+                projectId: project.id
+            },
+            include: { project: { select: { id: true, name: true } } }
         })
 
         return res.status(201).json({
@@ -205,7 +196,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 router.put('/:id', requireAuth, async (req, res) => {
     try {
         const { id } = req.params
-        const { title, description, status, priority, dueDate } = req.body
+        const { title, description, status, priority, dueDate, projectId } = req.body
 
         // 1. Check whether the task belongs to the logged-in user
         const existingTask = await prisma.task.findFirst({
@@ -298,6 +289,15 @@ router.put('/:id', requireAuth, async (req, res) => {
                 data.dueDate = parsedDueDate
             }
         }
+        if (projectId !== undefined) {
+            if (projectId !== null && projectId !== '' && (typeof projectId !== 'string' || !projectId.trim())) {
+                return res.status(400).json({ success: false, message: 'Project ID is invalid.' })
+            }
+            const project = await resolveTaskProject(projectId, req.user.id)
+            if (!project) return res.status(404).json({ success: false, message: 'Project not found.' })
+            data.projectId = project.id
+        }
+
         if (Object.keys(data).length === 0) {
             return res.status(400).json({
                 success: false,
