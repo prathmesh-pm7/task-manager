@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { emptyWorkspace, workspaceReducer, optimisticWorkspace } from '../src/services/workspaceState.js'
 
 test('registration, quick Inbox capture, project boards, task editing, drag/drop and safe deletion', async ({ page }) => {
     test.setTimeout(90_000)
@@ -132,17 +133,21 @@ test('optimistic task and project changes appear before the server responds and 
     async function hold(method, url, shouldFail = false) {
         let release
         let arrived
+        let completed
+        const handled = new Promise(resolve => { completed = resolve })
         const gate = new Promise(resolve => { release = resolve })
         const incoming = new Promise(resolve => { arrived = resolve })
         const handler = async route => {
             if (route.request().method() !== method) return route.continue()
             arrived()
             await gate
-            if (shouldFail) await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Test server failure.' }) })
-            else await route.continue()
+            try {
+                if (shouldFail) await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Test server failure.' }) })
+                else await route.continue()
+            } finally { completed() }
         }
         await page.route(url, handler)
-        return { incoming, async finish() { release(); await page.unroute(url, handler) } }
+        return { incoming, async finish() { release(); await handled; await page.unroute(url, handler) } }
     }
 
     const create = await hold('POST', '**/api/tasks')
@@ -216,5 +221,33 @@ test('optimistic task and project changes appear before the server responds and 
     // Responsive layout avoids horizontal overflow.
     await page.setViewportSize({ width: 375, height: 812 })
     await expect(page.getByRole('heading', { name: 'My Tasks' })).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true)
+})
+
+test('optimistic layers reconcile temporary IDs and independent concurrent mutations', () => {
+    let state = workspaceReducer(emptyWorkspace, { type: 'loaded', tasks: [], projects: [] })
+    const create = (id, title) => ({ entity: 'task', action: 'create', id, payload: { title, projectId: null }, createdAt: '2026-12-26' })
+    const first = create('local-first', 'First')
+    const second = create('local-second', 'Second')
+    state = workspaceReducer(state, { type: 'start', op: first })
+    state = workspaceReducer(state, { type: 'start', op: second })
+    expect(optimisticWorkspace(state).projects[0]._count.tasks).toBe(2)
+    const task = { id: 'actual-second', title: 'Second', projectId: 'inbox-server', project: { id: 'inbox-server', name: 'Inbox' }, status: 'TODO', priority: 'MEDIUM' }
+    state = workspaceReducer(state, { type: 'success', op: second, result: { task } })
+    expect(optimisticWorkspace(state).projects).toHaveLength(1)
+    expect(optimisticWorkspace(state).projects[0]._count.tasks).toBe(2)
+    state = workspaceReducer(state, { type: 'failure', op: first, error: 'failed' })
+    expect(optimisticWorkspace(state).tasks.map(item => item.id)).toEqual([task.id])
+    const project = { id: 'project', name: 'A project' }
+    const existing = { ...task, id: 'project-task', projectId: project.id, project }
+    state = workspaceReducer(state, { type: 'loaded', tasks: [task, existing], projects: [project, { ...task.project, isInbox: true }] })
+    const rename = { entity: 'project', action: 'edit', id: project.id, payload: { name: 'New name' } }
+    state = workspaceReducer(state, { type: 'start', op: rename })
+    expect(optimisticWorkspace(state).tasks.find(item => item.id === existing.id).project.name).toBe('New name')
+    state = workspaceReducer(state, { type: 'success', op: rename, result: { project: { ...project, name: 'New name' } } })
+    const remove = { entity: 'project', action: 'delete', id: project.id, payload: {} }
+    state = workspaceReducer(state, { type: 'start', op: remove })
+    expect(optimisticWorkspace(state).tasks.map(item => item.id)).toEqual([task.id])
+    state = workspaceReducer(state, { type: 'failure', op: remove, error: 'failed' })
+    expect(optimisticWorkspace(state).tasks).toHaveLength(2)
 })
