@@ -98,3 +98,7 @@
     cursor: pointer;
     font-weight: 600;
 }
+
+.login-card h1 { color: #f8fafc; }
+.login-card .auth-success { margin: 0 0 14px; color: #86efac; }
+.auth-switch button { margin-top: 0; padding: 4px 0; }

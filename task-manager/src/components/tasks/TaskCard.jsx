@@ -6,45 +6,43 @@ const STATUS_OPTIONS = [
     { value: 'DONE', label: 'Completed' }
 ]
 
-function TaskCard({ task, onEdit, onDelete, onStatusChange }) {
+function TaskCard({ task, onEdit, onDelete, onStatusChange, pending, onDragStart, onDragEnd }) {
     const priorityClass = (task.priority || 'MEDIUM').toLowerCase()
     const formattedDate = task.dueDate
-        ? new Date(task.dueDate).toLocaleDateString(undefined, { timeZone: 'UTC' })
+        ? new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(task.dueDate))
         : 'No due date'
 
+    function useAction(event, action) {
+        const menu = event.currentTarget.closest('details')
+        if (menu) menu.open = false
+        action(task)
+    }
+
     return (
-        <article className="task-card">
+        <article className={'task-card' + (pending ? ' task-card-pending' : '')} data-task-id={task.id} aria-busy={pending}
+            draggable={!pending} onDragStart={(event) => onDragStart(event, task)} onDragEnd={onDragEnd}>
             <div className="task-card-top">
                 <span className={`task-priority ${priorityClass}`}>{task.priority}</span>
-                <span className="task-status">{STATUS_OPTIONS.find((item) => item.value === task.status)?.label || task.status}</span>
+                <details className="task-menu">
+                    <summary aria-label={'Actions for ' + task.title}>⋯</summary>
+                    <div className="task-menu-items">
+                        <button type="button" disabled={pending} onClick={(event) => useAction(event, onEdit)}>Edit</button>
+                        <button type="button" disabled={pending} className="task-delete-button" onClick={(event) => useAction(event, onDelete)}>Delete</button>
+                    </div>
+                </details>
             </div>
-
             <h3>{task.title}</h3>
-            <p className="task-description">{task.description || 'No description provided.'}</p>
-
+            {task.description && <p className="task-description">{task.description}</p>}
             <div className="task-card-footer">
-                <span>{task.project?.name || 'No project'}</span>
-                <span>{formattedDate}</span>
+                <span>{task.project?.name || 'Inbox'}</span><span>{formattedDate}</span>
             </div>
-
-            <div className="task-card-actions">
-                <label className="task-status-control">
-                    <span>Move to</span>
-                    <select
-                        aria-label={`Change status for ${task.title}`}
-                        value={task.status}
-                        onChange={(event) => onStatusChange(task.id, event.target.value)}
-                    >
-                        {STATUS_OPTIONS.map((option) => (
-                            <option key={option.value} value={option.value}>{option.label}</option>
-                        ))}
-                    </select>
-                </label>
-                <div className="task-card-buttons">
-                    <button type="button" onClick={() => onEdit(task)}>Edit</button>
-                    <button type="button" className="task-delete-button" onClick={() => onDelete(task)}>Delete</button>
-                </div>
-            </div>
+            <label className="task-status-control">
+                <span>Move to</span>
+                <select aria-label={`Change status for ${task.title}`} value={task.status} disabled={pending}
+                    onChange={(event) => onStatusChange(task.id, event.target.value)}>
+                    {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+            </label>
         </article>
     )
 }

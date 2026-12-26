@@ -151,6 +151,33 @@ async function main() {
         cookie
     })
     await request(`/tasks/${cascadeTask.data.task.id}`, { cookie, expectedStatus: 404 })
+    // Standalone tasks are captured in one private, built-in Inbox.
+    const inboxTask = await request('/tasks', { method: 'POST', cookie, expectedStatus: 201, body: { title: 'Inbox capture' } })
+    const inboxTask2 = await request('/tasks', { method: 'POST', cookie, expectedStatus: 201, body: { title: 'Second capture', projectId: null } })
+    const inboxId = inboxTask.data.task.projectId
+    assert.equal(inboxTask.data.task.project.name, 'Inbox')
+    assert.equal(inboxTask2.data.task.projectId, inboxId)
+    const inboxProjects = await request('/projects', { cookie })
+    assert.equal(inboxProjects.data.projects.filter(project => project.isInbox).length, 1)
+    assert.equal(inboxProjects.data.projects.find(project => project.isInbox)._count.tasks, 2)
+    await request('/projects/' + inboxId, { method: 'PUT', cookie, expectedStatus: 409, body: { name: 'Rename Inbox' } })
+    await request('/projects/' + inboxId, { method: 'DELETE', cookie, expectedStatus: 409 })
+    await request('/projects/' + inboxId, { cookie: otherCookie, expectedStatus: 404 })
+    await request('/tasks', { method: 'POST', cookie: otherCookie, expectedStatus: 404, body: { title: 'Forbidden Inbox', projectId: inboxId } })
+    const otherInboxTask = await request('/tasks', { method: 'POST', cookie: otherCookie, expectedStatus: 201, body: { title: 'Other Inbox' } })
+    assert.notEqual(otherInboxTask.data.task.projectId, inboxId)
+    await request('/tasks/' + inboxTask.data.task.id, { method: 'PUT', cookie, body: { projectId: otherInboxTask.data.task.projectId }, expectedStatus: 404 })
+
+    const destination = await request('/projects', { method: 'POST', cookie, expectedStatus: 201, body: { name: 'Move destination' } })
+    const moved = await request('/tasks/' + inboxTask.data.task.id, { method: 'PUT', cookie, body: { projectId: destination.data.project.id } })
+    assert.equal(moved.data.task.projectId, destination.data.project.id)
+    const movedBack = await request('/tasks/' + inboxTask.data.task.id, { method: 'PUT', cookie, body: { projectId: null } })
+    assert.equal(movedBack.data.task.projectId, inboxId)
+    await request('/projects/' + destination.data.project.id, { method: 'DELETE', cookie })
+    await request('/tasks/' + inboxTask.data.task.id, { method: 'DELETE', cookie })
+    await request('/tasks/' + inboxTask2.data.task.id, { method: 'DELETE', cookie })
+    await request('/tasks/' + otherInboxTask.data.task.id, { method: 'DELETE', cookie: otherCookie })
+
     await request('/auth/logout', { method: 'POST', cookie: otherCookie })
 
     await request('/auth/logout', {
