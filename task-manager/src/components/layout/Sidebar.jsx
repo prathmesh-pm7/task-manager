@@ -1,7 +1,7 @@
 
 import './Sidebar.css'
 
-function Sidebar({ activePage, onNavigate, onLogout }) {
+function Sidebar({ activePage, onNavigate, onLogout, busy }) {
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard' },
         { id: 'tasks', label: 'My Tasks' },
@@ -12,17 +12,15 @@ function Sidebar({ activePage, onNavigate, onLogout }) {
         <aside className="sidebar">
             <div className="sidebar-brand">
                 <h2>Task Manager</h2>
-                <p>Stay focused. Get things done.</p>
             </div>
 
             <nav className="sidebar-nav">
-                <p className="sidebar-label">MENU</p>
-
                 {menuItems.map((item) => (
                     <button
                         key={item.id}
                         className={`sidebar-link ${activePage === item.id ? 'active' : ''
                             }`}
+                        aria-current={activePage === item.id ? 'page' : undefined}
                         onClick={() => onNavigate(item.id)}
                     >
                         {item.label}
@@ -31,7 +29,7 @@ function Sidebar({ activePage, onNavigate, onLogout }) {
             </nav>
 
             <div className="sidebar-bottom">
-                <button className="sidebar-logout" onClick={onLogout}>
+                <button className="sidebar-logout" disabled={busy} onClick={onLogout}>
                     Logout
                 </button>
             </div>

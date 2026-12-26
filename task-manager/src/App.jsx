@@ -6,6 +6,8 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Sidebar from './components/layout/Sidebar'
 import './App.css'
+import { useWorkspace } from './services/useWorkspace'
+import './workspace.css'
 
 function readRoute() {
   const [page, query = ''] = window.location.hash.slice(1).split('?')
@@ -64,15 +66,25 @@ function App() {
     )
   }
 
+  return <Workspace key={user.id} activePage={activePage} projectId={projectId}
+    navigate={navigate} logoutError={logoutError} handleLogout={handleLogout} />
+}
+
+function Workspace({ activePage, projectId, navigate, logoutError, handleLogout }) {
+  const workspace = useWorkspace()
   return (
     <div className="app-layout">
-      <Sidebar activePage={activePage} onNavigate={navigate} onLogout={handleLogout} />
+      <Sidebar activePage={activePage} onNavigate={navigate} onLogout={handleLogout} busy={workspace.pending.length > 0} />
       <main className="main-content">
         {logoutError && <p className="dashboard-error" role="alert">{logoutError}</p>}
+        <div className="workspace-feedback">
+          {workspace.error && <div className="dashboard-error" role="alert">{workspace.error} <button type="button" className="retry-button" onClick={workspace.reload} disabled={workspace.pending.length > 0 || workspace.loading}>Refresh data</button>{workspace.loaded && <button type="button" className="retry-button" onClick={workspace.dismiss}>Dismiss</button>}</div>}
+          {workspace.pending.length > 0 ? <p className="sync-status" role="status">Saving {workspace.pending.length === 1 ? 'change' : workspace.pending.length + ' changes'}…</p> : workspace.notice && <p className="sync-status" role="status">{workspace.notice}</p>}
+        </div>
         {activePage === 'projects' ? (
-          <ProjectsPage onOpenProject={(id) => navigate('tasks', id)} />
+          <ProjectsPage workspace={workspace} onOpenProject={(id) => navigate('tasks', id)} />
         ) : (
-          <Dashboard key={activePage + ':' + projectId} showStats={activePage === 'dashboard'}
+          <Dashboard workspace={workspace} key={activePage + ':' + projectId} showStats={activePage === 'dashboard'}
             initialProjectId={projectId} onOpenTasks={() => navigate('tasks')} />
         )}
       </main>
