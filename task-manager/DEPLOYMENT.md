@@ -73,9 +73,10 @@ Test the deployed application from a clean browser session:
 - Log in and confirm the dashboard loads.
 - Refresh the page and confirm the session remains active.
 - Create, edit and delete a project.
-- Create, edit, move and delete tasks.
-- Test search and both filters.
-- Log out and confirm protected API requests return HTTP 401.
+- Create, edit, move and delete tasks; verify quick capture and the built-in Inbox.
+- Test project, status and priority filters, text search, Today and Upcoming.
+- Confirm a failed save restores the prior task state and allows recovery.
+- Log out and confirm protected API requests return HTTP 401; signing out again or after a session expires should still clear the browser cookie.
 - Sign in again and confirm the project/task data persists.
 - Check Vercel function logs if any API request fails.
 
