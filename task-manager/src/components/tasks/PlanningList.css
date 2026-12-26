@@ -1,8 +1,8 @@
 .planning-list { display: grid; gap: 18px; max-width: 1100px; }
-.planning-group { border: 1px solid var(--glass-border); background: var(--glass); border-radius: 12px; padding: 18px; }
+.planning-group { border: 1px solid var(--glass-border); background: var(--glass); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); }
 .planning-group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .planning-group-heading h2 { font-size: 17px; color: var(--ink); }
-.planning-overdue .planning-group-heading h2 { color: #fca5a5; }
+.planning-overdue .planning-group-heading h2 { color: var(--danger); }
 .planning-group-heading > span { font-size: 12px; color: var(--muted); }
 .planning-group ul { list-style: none; margin: 0; padding: 0; }
 .planning-task { display: grid; grid-template-columns: 30px minmax(0,1fr) auto minmax(100px,126px) 32px; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--glass-border); }
@@ -10,7 +10,7 @@
 .planning-task h3 { font-size: 15px; overflow-wrap: anywhere; margin: 0 0 3px; }
 .planning-task-main p { font-size: 12px; overflow-wrap: anywhere; }
 .planning-description { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.planning-complete { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid var(--glass-border); border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; }
+.planning-complete { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid rgba(62,79,116,.25); border-radius: 50%; background: rgba(255,255,255,.55); color: var(--muted); font-size: 14px; }
 .planning-complete:hover:not(:disabled) { background: var(--accent); color: #fff; border-color: var(--accent); }
 .planning-task select { min-width: 0; background: var(--field); color: var(--ink); border: 1px solid var(--glass-border); font-size: 12px; border-radius: 7px; padding: 7px; }
 .planning-task[aria-busy="true"] { opacity: .7; }

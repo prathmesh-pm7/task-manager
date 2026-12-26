@@ -2,32 +2,35 @@
   font-family: system-ui, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.5;
-  color: #eef5f3;
-  background: #10191b;
-  color-scheme: dark;
+  color: #192537;
+  background: #e5eaf2;
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --ink: #edf0f9;
-  --muted: #b1c7c4;
-  --accent: #287b73;
-  --accent-hover: #205f59;
-  --accent-soft: #a4e8df;
-  --accent-rgb: 40, 123, 115;
-  --accent-tint: 164, 232, 223;
-  --surface: #1c2c30;
-  --surface-rgb: 28, 44, 48;
-  --glass: rgba(255, 255, 255, .055);
-  --glass-border: rgba(205, 235, 230, .15);
-  --field: #172629;
+  --ink: #192537;
+  --muted: #526178;
+  --accent: #405ec3;
+  --accent-hover: #304ba9;
+  --accent-soft: #294aa8;
+  --accent-rgb: 64, 94, 195;
+  --surface: #f7f9fd;
+  --glass: rgba(255, 255, 255, .64);
+  --glass-border: rgba(62, 79, 116, .18);
+  --field: rgba(255, 255, 255, .78);
+  --shadow: 0 4px 18px rgba(81,103,138,.08);
+  --danger: #a12730;
+  --danger-bg: #fff0f0;
+  --success: #21683d;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: radial-gradient(ellipse at 8% 0%, #234744 0%, transparent 50%),
-    radial-gradient(ellipse at 100% 100%, #203b43 0%, transparent 45%), #10121b;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 6% 0%, #c5d5fa 0%, transparent 53%),
+    radial-gradient(ellipse at 100% 100%, #e7dafa 0%, transparent 51%), #e5eaf2;
   background-attachment: fixed;
 }
 #root { min-height: 100vh; width: 100%; }
@@ -35,10 +38,11 @@ h1, h2, h3, p { margin: 0; color: inherit; }
 h1, h2, h3 { font-weight: 650; color: var(--ink); letter-spacing: -.025em; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
-button:disabled, select:disabled { cursor: not-allowed; }
-:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
-select option { color: var(--ink); background: var(--field); }
-::selection { background: #287b73; color: white; }
+button:disabled, select:disabled { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+select option { color: var(--ink); background: #fff; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+::selection { background: var(--accent); color: white; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }

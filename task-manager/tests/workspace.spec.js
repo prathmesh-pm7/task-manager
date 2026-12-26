@@ -25,6 +25,12 @@ test('registration, quick Inbox capture, project boards, task editing, drag/drop
     await page.getByLabel('Password', { exact: true }).fill(password)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Workspace overview' })).toBeVisible()
+    // Frosted Light must be consistent with the approved mockup, not the OS theme.
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'light')
+    await expect(page.getByRole('heading', { name: 'Workspace overview' })).toHaveCSS('color', 'rgb(25, 37, 55)')
+    await expect(page.getByRole('button', { name: '+ Create task', exact: true })).toHaveCSS('background-color', 'rgb(64, 94, 195)')
+    await expect(page.locator('.stat-card').first()).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.64)')
+    await expect(page.locator('.sidebar-link.active svg')).toBeVisible()
 
     // Dashboard is an overview with quick capture, not a second full board.
     await page.getByLabel('Quick capture').fill(inboxTask)
@@ -50,6 +56,8 @@ test('registration, quick Inbox capture, project boards, task editing, drag/drop
     await expect(page.getByRole('heading', { name: project + ' edited', exact: true })).toBeVisible()
     await expect(page.getByRole('heading', { name: inboxTask })).toHaveCount(0)
     await page.getByRole('button', { name: '+ Create task', exact: true }).click()
+    await expect(page.getByRole('dialog')).toHaveCSS('color-scheme', 'light')
+    await expect(page.getByLabel('Task title')).toHaveCSS('color', 'rgb(25, 37, 55)')
     await expect(page.getByLabel('Project (optional)')).not.toHaveValue('')
     await page.getByLabel('Task title').fill(task)
     await page.getByLabel('Description', { exact: true }).fill('A searchable QA description')
