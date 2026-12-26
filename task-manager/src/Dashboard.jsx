@@ -156,7 +156,10 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', dateVie
                         {tasks.length === 0 ? <div className="dashboard-empty"><h2>Your task board is clear.</h2><p>Add your first task to Inbox.</p></div> : (
                             <ul className="recent-list">
                                 {tasks.slice(0, 6).map(task => (
-                                    <li key={task.id} aria-busy={pendingIds.includes(task.id)}><div><h3>{task.title}</h3><p>{task.project?.name || 'Inbox'}</p></div>
+                                    <li key={task.id} aria-busy={pendingIds.includes(task.id)}><div className="recent-task">
+                                        <span className={'recent-check' + (task.status === 'DONE' ? ' done' : '')} aria-hidden="true">{task.status === 'DONE' ? '✓' : ''}</span>
+                                        <div><h3>{task.title}</h3><p>{task.project?.name || 'Inbox'}</p></div>
+                                    </div>
                                         <span>{statusLabels[task.status] || task.status}</span>
                                         <button type="button" disabled={blocked || pendingIds.includes(task.id)} onClick={() => { setEditingTask(task); setIsFormOpen(true) }}>Edit</button></li>
                                 ))}
