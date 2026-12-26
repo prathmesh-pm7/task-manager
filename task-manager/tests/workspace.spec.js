@@ -37,6 +37,12 @@ test('registration, quick Inbox capture, project boards, task editing, drag/drop
     await page.getByRole('button', { name: 'Add to Inbox' }).click()
     await expect(page.getByRole('heading', { name: inboxTask })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Recent tasks' })).toBeVisible()
+    await page.getByRole('button', { name: 'Complete ' + inboxTask, exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Reopen ' + inboxTask, exact: true })).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText('Task moved to Completed.')
+    await page.getByRole('button', { name: 'Reopen ' + inboxTask, exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Complete ' + inboxTask, exact: true })).toBeVisible()
+    await expect(page.getByRole('status')).toHaveText('Task moved to To do.')
     await page.getByRole('button', { name: 'Open task board' }).click()
     await expect(page.getByRole('heading', { name: 'My Tasks' })).toBeVisible()
     await expect(page.getByRole('heading', { name: inboxTask })).toBeVisible()
@@ -358,4 +364,39 @@ test('Today, Upcoming and Inbox support planning, optimistic completion, and res
     await page.getByRole('button', { name: 'Upcoming', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Future plan' })).toBeVisible()
     expect(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth)).toBe(true)
+})
+
+
+test('an expired browser session can sign out, reauthenticate and recover confirmed tasks', async ({ page }) => {
+    const email = 'session-recovery-' + Date.now() + '@example.com'
+    const password = 'Browser-test-password-123'
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await page.getByLabel('Full name').fill('Session recovery test')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByLabel('Confirm password').fill(password)
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Account created successfully!', { exact: false })).toBeVisible()
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.getByLabel('Quick capture').fill('Persisted task')
+    await page.getByRole('button', { name: 'Add to Inbox' }).click()
+    await expect(page.getByRole('status')).toHaveText('Task added to Inbox.')
+
+    // With the cookie missing, a real protected write returns 401.
+    await page.context().clearCookies()
+    await page.getByLabel('Quick capture').fill('Unsaved task')
+    await page.getByRole('button', { name: 'Add to Inbox' }).click()
+    await expect(page.getByRole('alert')).toContainText('Your session has ended. Sign out and sign in again.')
+    await expect(page.getByRole('heading', { name: 'Unsaved task' })).toHaveCount(0)
+    await expect(page.getByLabel('Quick capture')).toHaveValue('Unsaved task')
+
+    await page.getByRole('button', { name: 'Logout' }).click()
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Persisted task' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Unsaved task' })).toHaveCount(0)
 })

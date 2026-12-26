@@ -157,7 +157,13 @@ function Dashboard({ workspace, showStats = true, initialProjectId = '', dateVie
                             <ul className="recent-list">
                                 {tasks.slice(0, 6).map(task => (
                                     <li key={task.id} aria-busy={pendingIds.includes(task.id)}><div className="recent-task">
-                                        <span className={'recent-check' + (task.status === 'DONE' ? ' done' : '')} aria-hidden="true">{task.status === 'DONE' ? '✓' : ''}</span>
+                                        <button type="button" className={'recent-check' + (task.status === 'DONE' ? ' done' : '')}
+                                            disabled={blocked || pendingIds.includes(task.id)}
+                                            aria-label={(task.status === 'DONE' ? 'Reopen ' : 'Complete ') + task.title}
+                                            title={task.status === 'DONE' ? 'Reopen task' : 'Mark task complete'}
+                                            onClick={() => handleStatusChange(task.id, task.status === 'DONE' ? 'TODO' : 'DONE')}>
+                                            <span aria-hidden="true">{task.status === 'DONE' ? '✓' : ''}</span>
+                                        </button>
                                         <div><h3>{task.title}</h3><p>{task.project?.name || 'Inbox'}</p></div>
                                     </div>
                                         <span>{statusLabels[task.status] || task.status}</span>

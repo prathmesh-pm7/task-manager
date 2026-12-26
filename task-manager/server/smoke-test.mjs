@@ -190,6 +190,14 @@ async function main() {
         expectedStatus: 401
     })
 
+    // Logout remains safe and successful when the session was revoked,
+    // the browser's cookie is missing, or the cookie has an invalid shape.
+    for (const staleCookie of [cookie, undefined, 'session=not-a-session']) {
+        const logout = await request('/auth/logout', { method: 'POST', cookie: staleCookie })
+        assert.match(logout.response.headers.get('set-cookie') || '', /^session=;/i)
+    }
+    await request('/auth/me', { cookie, expectedStatus: 401 })
+
     // Exercise rate limiting only against isolated CI/local test databases.
     if (!process.env.API_BASE_URL) {
         const blockedEmail = `blocked-${email}`

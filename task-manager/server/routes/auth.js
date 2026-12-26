@@ -172,18 +172,16 @@ router.get('/me', requireAuth, (req, res) => {
     })
 })
 // POST /api/auth/logout
-router.post('/logout', requireAuth, async (req, res) => {
+router.post('/logout', async (req, res) => {
     try {
-        const token = req.cookies.session
-
-        const tokenHash = crypto
-            .createHash('sha256')
-            .update(token)
-            .digest('hex')
-
-        await prisma.session.deleteMany({
-            where: { tokenHash }
-        })
+        // A client may remain open after its session has expired or been revoked.
+        // Logout is idempotent: revoke only a presented valid-shaped token, then
+        // clear the cookie even when the session is already absent.
+        const token = req.cookies?.session
+        if (typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)) {
+            const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
+            await prisma.session.deleteMany({ where: { tokenHash } })
+        }
 
         res.clearCookie('session', {
             httpOnly: true,

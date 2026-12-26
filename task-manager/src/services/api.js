@@ -22,7 +22,10 @@ export async function apiRequest(endpoint, options = {}) {
         : null
 
     if (!response.ok) {
-        throw new Error(data?.message || `Request failed (${response.status}). Please try again.`)
+        const message = response.status === 401 && !endpoint.startsWith('/auth/')
+            ? 'Your session has ended. Sign out and sign in again.'
+            : data?.message || `Request failed (${response.status}). Please try again.`
+        throw new Error(message)
     }
 
     if (!data || typeof data !== 'object') {
