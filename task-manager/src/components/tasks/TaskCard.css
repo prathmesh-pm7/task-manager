@@ -13,7 +13,7 @@
 
 .task-card:hover {
     background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(167, 139, 250, 0.3);
+    border-color: rgba(var(--accent-tint), .3);
 }
 
 .task-card-top {
@@ -48,18 +48,18 @@
 }
 
 .task-status {
-    color: #c4b5fd;
-    background: rgba(139, 92, 246, 0.13);
+    color: var(--accent-soft);
+    background: rgba(var(--accent-rgb), .2);
 }
 
 .task-card h3 {
-    color: #f8fafc;
+    color: var(--ink);
     font-size: 16px;
     margin: 0 0 8px;
 }
 
 .task-description {
-    color: #a1a1b5;
+    color: var(--muted);
     font-size: 13px;
     line-height: 1.5;
     margin-bottom: 18px;
@@ -72,7 +72,7 @@
     gap: 8px;
     padding-top: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.09);
-    color: #9295aa;
+    color: var(--muted);
     font-size: 11px;
 }
 
@@ -88,7 +88,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    color: #a5a9bd;
+    color: var(--muted);
     font-size: 11px;
 }
 
@@ -97,8 +97,8 @@
     padding: 6px 8px;
     border: 1px solid rgba(255,255,255,0.13);
     border-radius: 7px;
-    background: #171827;
-    color: #f8fafc;
+    background: var(--field);
+    color: var(--ink);
     font-size: 11px;
 }
 
@@ -135,7 +135,7 @@
 .task-menu { position: relative; cursor: pointer; }
 .task-menu summary { list-style: none; padding: 1px 10px; color: #e5e7eb; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 6px; font-size: 19px; line-height: 1.1; cursor: pointer; }
 .task-menu summary::-webkit-details-marker { display: none; }
-.task-menu-items { position: absolute; right: 0; z-index: 5; min-width: 105px; padding: 4px; background: #202437; border: 1px solid #475569; border-radius: 8px; box-shadow: 0 6px 23px #0007; }
-.task-menu-items button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: #f8fafc; border-radius: 5px; padding: 7px 10px; cursor: pointer; font-size: 12px; }
+.task-menu-items { position: absolute; right: 0; z-index: 5; min-width: 105px; padding: 4px; background: var(--surface); border: 1px solid #466064; border-radius: 8px; box-shadow: 0 6px 23px #0007; }
+.task-menu-items button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); border-radius: 5px; padding: 7px 10px; cursor: pointer; font-size: 12px; }
 .task-menu-items button:hover { background: rgba(255,255,255,.1); }
 .task-menu-items .task-delete-button { color: #fca5a5; }

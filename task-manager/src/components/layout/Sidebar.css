@@ -12,7 +12,7 @@
     -webkit-backdrop-filter: blur(14px);
 
     border-right: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f8fafc;
+    color: var(--ink);
 }
 
 .sidebar-brand {
@@ -26,7 +26,7 @@
 
 .sidebar-brand p {
     font-size: 12px;
-    color: #a1a1b5;
+    color: var(--muted);
 }
 
 .sidebar-label {
@@ -48,7 +48,7 @@
     background: transparent;
     border: 1px solid transparent;
     border-radius: 9px;
-    color: #b4b5c7;
+    color: var(--muted);
     font-size: 14px;
     cursor: pointer;
     transition: 0.2s ease;
@@ -60,9 +60,9 @@
 }
 
 .sidebar-link.active {
-    background: rgba(124, 92, 255, 0.22);
-    border-color: rgba(167, 139, 250, 0.2);
-    color: #c4b5fd;
+    background: rgba(var(--accent-rgb), .3);
+    border-color: rgba(var(--accent-tint), .23);
+    color: var(--accent-soft);
 }
 
 .sidebar-bottom {
@@ -166,4 +166,4 @@
     }
 }
 
-.sidebar-brand h2 { color: #f8fafc; }
+.sidebar-brand h2 { color: var(--ink); }

@@ -11,7 +11,7 @@ import './workspace.css'
 
 function readRoute() {
   const [page, query = ''] = window.location.hash.slice(1).split('?')
-  const activePage = ['dashboard', 'tasks', 'projects'].includes(page) ? page : 'dashboard'
+  const activePage = ['dashboard', 'today', 'upcoming', 'inbox', 'tasks', 'projects'].includes(page) ? page : 'dashboard'
   return { activePage, projectId: activePage === 'tasks' ? new URLSearchParams(query).get('project') || '' : '' }
 }
 
@@ -85,7 +85,7 @@ function Workspace({ activePage, projectId, navigate, logoutError, handleLogout 
           <ProjectsPage workspace={workspace} onOpenProject={(id) => navigate('tasks', id)} />
         ) : (
           <Dashboard workspace={workspace} key={activePage + ':' + projectId} showStats={activePage === 'dashboard'}
-            initialProjectId={projectId} onOpenTasks={() => navigate('tasks')} />
+            initialProjectId={activePage === 'inbox' ? 'INBOX' : projectId} dateView={['today', 'upcoming'].includes(activePage) ? activePage : ''} fixedInbox={activePage === 'inbox'} onOpenTasks={() => navigate('tasks')} onNavigate={navigate} />
         )}
       </main>
     </div>

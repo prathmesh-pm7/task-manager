@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import './TaskForm.css'
 
-function TaskForm({ projects, projectsLoading = false, initialTask = null, draft = null, disabled = false, defaultProjectId = '', onTaskCreated }) {
+function TaskForm({ projects, projectsLoading = false, initialTask = null, draft = null, disabled = false, defaultDueDate = '', defaultProjectId = '', onTaskCreated }) {
     const [title, setTitle] = useState(draft?.title ?? initialTask?.title ?? '')
     const [description, setDescription] = useState(draft?.description ?? initialTask?.description ?? '')
     const selectedProjectId = draft ? (draft.projectId || '') : initialTask?.projectId ?? defaultProjectId
     const [projectId, setProjectId] = useState(projects.some(project => project.id === selectedProjectId && !project.isInbox) ? selectedProjectId : '')
     const [priority, setPriority] = useState(draft?.priority ?? initialTask?.priority ?? 'MEDIUM')
     const [dueDate, setDueDate] = useState(
-        draft ? (draft.dueDate || '') : initialTask?.dueDate ? new Date(initialTask.dueDate).toISOString().slice(0, 10) : ''
+        draft ? (draft.dueDate || '') : initialTask?.dueDate ? new Date(initialTask.dueDate).toISOString().slice(0, 10) : initialTask ? '' : defaultDueDate
     )
     const isEditing = Boolean(initialTask)
 

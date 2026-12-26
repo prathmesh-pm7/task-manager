@@ -4,6 +4,9 @@ import './Sidebar.css'
 function Sidebar({ activePage, onNavigate, onLogout, busy }) {
     const menuItems = [
         { id: 'dashboard', label: 'Dashboard' },
+        { id: 'today', label: 'Today' },
+        { id: 'upcoming', label: 'Upcoming' },
+        { id: 'inbox', label: 'Inbox' },
         { id: 'tasks', label: 'My Tasks' },
         { id: 'projects', label: 'Projects' }
     ]
