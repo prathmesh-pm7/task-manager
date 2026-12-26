@@ -123,6 +123,7 @@ test('optimistic task and project changes appear before the server responds and 
     await page.getByLabel('Password', { exact: true }).fill(password)
     await page.getByLabel('Confirm password').fill(password)
     await page.getByRole('button', { name: 'Create account' }).click()
+    await expect(page.getByText('Account created successfully!', { exact: false })).toBeVisible()
     await page.getByLabel('Password', { exact: true }).fill(password)
     await page.getByRole('button', { name: 'Sign in', exact: true }).click()
     await expect(page.getByLabel('Quick capture')).toBeVisible()
